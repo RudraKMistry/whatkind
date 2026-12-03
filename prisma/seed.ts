@@ -43,7 +43,7 @@ const MBTI_16_SCHEMA: SurveySchemaDefinition = {
         {
           id: "q_mbti_ei3",
           type: "likert_5",
-          title: "If nobody in a group is making a decision on where to go or what to do, I almost always step in and set the direction within a minute.",
+          title: "In a quiet room with acquaintances, I am usually the one who breaks the ice and gets everyone talking.",
           required: true,
           traitKey: "ei",
           minScaleLabel: "Strongly Disagree",
@@ -71,7 +71,7 @@ const MBTI_16_SCHEMA: SurveySchemaDefinition = {
         {
           id: "q_mbti_ei6",
           type: "likert_5",
-          title: "When a group conversation goes in a direction I strongly disagree with, I usually keep my real opinion to myself to avoid turning heads.",
+          title: "I prefer a quiet evening with one close friend or a book over spending the whole night at a bustling group gathering.",
           required: true,
           traitKey: "ei",
           isReverse: true,
@@ -126,7 +126,7 @@ const MBTI_16_SCHEMA: SurveySchemaDefinition = {
         {
           id: "q_mbti_sn3",
           type: "likert_5",
-          title: "When picking a restaurant, vacation spot, or routine, I get way more comfort from a proven favorite than rolling the dice on something unfamiliar.",
+          title: "I remember specific, concrete details about places I have visited (colors, layouts, exact words) better than the general vibe or deeper meaning.",
           required: true,
           traitKey: "sn",
           minScaleLabel: "Strongly Disagree",
@@ -209,7 +209,7 @@ const MBTI_16_SCHEMA: SurveySchemaDefinition = {
         {
           id: "q_mbti_tf3",
           type: "likert_5",
-          title: "If a friend makes a clearly bad choice after I warned them, I find it hard not to remind them that I saw it coming.",
+          title: "When resolving a dispute between two friends, I focus first on who broke the agreed rule or logic rather than how upset each person feels.",
           required: true,
           traitKey: "tf",
           minScaleLabel: "Strongly Disagree",
@@ -228,7 +228,7 @@ const MBTI_16_SCHEMA: SurveySchemaDefinition = {
         {
           id: "q_mbti_tf5",
           type: "likert_5",
-          title: "When someone is unusually generous or flattering out of nowhere, my first silent thought is checking their practical motive rather than taking it at face value.",
+          title: "When evaluating a new idea or proposal, I test whether the numbers and mechanics work before asking how people will feel about it.",
           required: true,
           traitKey: "tf",
           minScaleLabel: "Strongly Disagree",
@@ -282,7 +282,7 @@ const MBTI_16_SCHEMA: SurveySchemaDefinition = {
         {
           id: "q_mbti_jp2",
           type: "likert_5",
-          title: "When a big deadline is still weeks away, I naturally drift toward more interesting distractions until the last-minute pressure kicks in.",
+          title: "I prefer keeping my weekend schedule open and deciding what to do in the moment rather than locking in plans days ahead.",
           required: true,
           traitKey: "jp",
           isReverse: true,
@@ -301,7 +301,7 @@ const MBTI_16_SCHEMA: SurveySchemaDefinition = {
         {
           id: "q_mbti_jp4",
           type: "likert_5",
-          title: "If a friend pitches a spontaneous detour five minutes before we leave, I drop the original plan with almost zero frustration.",
+          title: "When plans keep shifting at the last minute instead of sticking to what was agreed, I adapt easily with almost zero annoyance.",
           required: true,
           traitKey: "jp",
           isReverse: true,
@@ -311,7 +311,7 @@ const MBTI_16_SCHEMA: SurveySchemaDefinition = {
         {
           id: "q_mbti_jp5",
           type: "likert_5",
-          title: "Even on days when everything looks fine on the outside, a quiet urge to organize upcoming contingencies and loose ends stays with me.",
+          title: "I naturally break big goals into a step-by-step checklist before I start working on them.",
           required: true,
           traitKey: "jp",
           minScaleLabel: "Strongly Disagree",
@@ -320,7 +320,7 @@ const MBTI_16_SCHEMA: SurveySchemaDefinition = {
         {
           id: "q_mbti_jp6",
           type: "likert_5",
-          title: "Leaving weekend plans open until the very last hour feels freeing rather than stressful.",
+          title: "Starting a major project without a clear end goal or milestone map—just figuring out the direction as I go—feels far more natural to me.",
           required: true,
           traitKey: "jp",
           isReverse: true,
@@ -1027,7 +1027,7 @@ const MORAL_ALIGNMENT_SCHEMA: SurveySchemaDefinition = {
         {
           id: "q_morality_2",
           type: "likert_5",
-          title: "When a close opportunity—like a promotion, seat, or last spot—is up for grabs, looking out for yourself first is the only realistic way to win.",
+          title: "When a close promotion or opportunity is up for grabs, quietly undermining a rival's reputation is fair game if it helps you win.",
           required: true,
           traitKey: "morality",
           isReverse: true,
@@ -1037,7 +1037,7 @@ const MORAL_ALIGNMENT_SCHEMA: SurveySchemaDefinition = {
         {
           id: "q_morality_3",
           type: "likert_5",
-          title: "If a huge store or billing system accidentally leaves $40 off your receipt, walking out without correcting it feels like an ordinary lucky break.",
+          title: "If a small local vendor or acquaintance accidentally hands you $40 too much in change, pocketing it without saying anything is just a lucky break.",
           required: true,
           traitKey: "morality",
           isReverse: true,
@@ -1101,7 +1101,7 @@ const MORAL_ALIGNMENT_SCHEMA: SurveySchemaDefinition = {
         {
           id: "q_morality_6",
           type: "likert_5",
-          title: "People who keep getting taken advantage of usually ignore obvious red flags that anyone sharper would have noticed.",
+          title: "If someone is naive enough to offer me a terribly unfair deal in my favor, it is not my job to warn them.",
           required: true,
           traitKey: "morality",
           isReverse: true,
@@ -1136,7 +1136,7 @@ const MORAL_ALIGNMENT_SCHEMA: SurveySchemaDefinition = {
         {
           id: "q_order_9",
           type: "likert_5",
-          title: "Slow paperwork and red tape that hold up urgent help for people in danger should be ignored right away instead of waiting for official approval.",
+          title: "Slow paperwork and red tape that hold up a routine project should be bypassed right away instead of waiting for official approval.",
           required: true,
           traitKey: "order",
           isReverse: true,
@@ -1192,7 +1192,7 @@ const MORAL_ALIGNMENT_SCHEMA: SurveySchemaDefinition = {
         {
           id: "q_order_11",
           type: "likert_5",
-          title: "Timeless rules of honor, fairness, and lawful justice are sacred and matter more than what any one person happens to want.",
+          title: "Timeless codes of duty, hierarchy, and lawful order are sacred and matter more than personal convenience.",
           required: true,
           traitKey: "order",
           minScaleLabel: "Strongly Disagree",
@@ -1201,7 +1201,7 @@ const MORAL_ALIGNMENT_SCHEMA: SurveySchemaDefinition = {
         {
           id: "q_order_12",
           type: "likert_5",
-          title: "A predictable routine with everything scheduled in advance feels more like a cage to me than comfort.",
+          title: "I prefer making up my own rules as situations unfold rather than binding myself to formal codes or social expectations.",
           required: true,
           traitKey: "order",
           isReverse: true,
@@ -1229,7 +1229,7 @@ const MORAL_ALIGNMENT_SCHEMA: SurveySchemaDefinition = {
         {
           id: "q_morality_12",
           type: "likert_5",
-          title: "When someone genuinely wrongs you, letting them off easy with zero consequences usually invites them to do it again.",
+          title: "When someone wrongs me, making sure they suffer more than I did is the only way to truly settle the score.",
           required: true,
           traitKey: "morality",
           isReverse: true,
@@ -1261,7 +1261,7 @@ const DARK_TRIAD_SCHEMA: SurveySchemaDefinition = {
         {
           id: "q_dt_m1",
           type: "likert_5",
-          title: "Reading a person's mood and mirroring what puts them at ease is simply the smartest way to get a 'yes' in real life.",
+          title: "Flattering people and pretending to share their feelings is one of the most reliable ways to get them to do what you want.",
           required: true,
           traitKey: "machiavellianism",
           minScaleLabel: "Strongly Disagree",
@@ -1270,7 +1270,7 @@ const DARK_TRIAD_SCHEMA: SurveySchemaDefinition = {
         {
           id: "q_dt_n1",
           type: "likert_5",
-          title: "Even when I try to blend into a group, people still end up looking to me to set the tone or make the final call.",
+          title: "I feel frustrated when a group does not naturally treat me as the central authority or final decision-maker.",
           required: true,
           traitKey: "narcissism",
           minScaleLabel: "Strongly Disagree",
@@ -1279,7 +1279,7 @@ const DARK_TRIAD_SCHEMA: SurveySchemaDefinition = {
         {
           id: "q_dt_p1",
           type: "likert_5",
-          title: "I stay completely calm, unbothered, and able to act during wild crises when everyone else panics.",
+          title: "I rarely feel anxious or guilty even when my risky choices put other people in a bad spot.",
           required: true,
           traitKey: "psychopathy",
           minScaleLabel: "Strongly Disagree",
@@ -1306,7 +1306,7 @@ const DARK_TRIAD_SCHEMA: SurveySchemaDefinition = {
         {
           id: "q_dt_p2",
           type: "likert_5",
-          title: "Safe, predictable choices bore me fast—I feel most alive when there is real adrenaline and something big on the line.",
+          title: "I enjoy pushing limits and taking reckless risks even when other people warn me someone could get hurt.",
           required: true,
           traitKey: "psychopathy",
           minScaleLabel: "Strongly Disagree",
@@ -1325,7 +1325,7 @@ const DARK_TRIAD_SCHEMA: SurveySchemaDefinition = {
         {
           id: "q_dt_n3",
           type: "likert_5",
-          title: "I feel awkward being the center of attention and would rather keep my wins quiet and low-key.",
+          title: "I do not need others to praise or admire my achievements for me to feel good about my work.",
           required: true,
           traitKey: "narcissism",
           isReverse: true,
@@ -1361,7 +1361,7 @@ const DARK_TRIAD_SCHEMA: SurveySchemaDefinition = {
         {
           id: "q_dt_n4",
           type: "likert_5",
-          title: "Deep down, I feel I am meant for a much bigger life than settling for an ordinary, average path.",
+          title: "Deep down, I know I am more gifted and destined for greater things than most of the ordinary people around me.",
           required: true,
           traitKey: "narcissism",
           minScaleLabel: "Strongly Disagree",
@@ -1370,7 +1370,7 @@ const DARK_TRIAD_SCHEMA: SurveySchemaDefinition = {
         {
           id: "q_dt_p4",
           type: "likert_5",
-          title: "If someone embarrasses me or breaks trust on purpose, I may stay polite on the surface, but they never get a free pass from me.",
+          title: "If someone crosses me, I make sure they pay for it—even if it takes a while.",
           required: true,
           traitKey: "psychopathy",
           minScaleLabel: "Strongly Disagree",
@@ -1379,7 +1379,7 @@ const DARK_TRIAD_SCHEMA: SurveySchemaDefinition = {
         {
           id: "q_dt_m5",
           type: "likert_5",
-          title: "Keeping a friendly smile toward someone you privately cannot stand is often smarter than burning a bridge you might need later.",
+          title: "I deliberately stay close to people I dislike solely because I know I can use their connections or favors later.",
           required: true,
           traitKey: "machiavellianism",
           minScaleLabel: "Strongly Disagree",
@@ -1461,7 +1461,7 @@ const DARK_TRIAD_SCHEMA: SurveySchemaDefinition = {
         {
           id: "q_dt_p7",
           type: "likert_5",
-          title: "Overthinking whether everyone approves of what you did only slows down people who actually get things done.",
+          title: "Worrying about who might get hurt or whether a rule gets bent just slows down people who get results.",
           required: true,
           traitKey: "psychopathy",
           minScaleLabel: "Strongly Disagree",
@@ -1488,7 +1488,7 @@ const DARK_TRIAD_SCHEMA: SurveySchemaDefinition = {
         {
           id: "q_dt_p8",
           type: "likert_5",
-          title: "When people around me cry or panic over a sudden crisis, my mind goes strangely quiet and detached rather than emotional.",
+          title: "Seeing other people cry or panic mostly just annoys me rather than making me feel bad for them.",
           required: true,
           traitKey: "psychopathy",
           minScaleLabel: "Strongly Disagree",
@@ -1507,7 +1507,7 @@ const DARK_TRIAD_SCHEMA: SurveySchemaDefinition = {
         {
           id: "q_dt_n9",
           type: "likert_5",
-          title: "I feel awkward or uncomfortable when people shower me with big compliments and praise.",
+          title: "I am completely fine letting others take the credit or spotlight even when I contributed heavily.",
           required: true,
           traitKey: "narcissism",
           isReverse: true,
@@ -1624,7 +1624,7 @@ const HARRY_POTTER_SCHEMA: SurveySchemaDefinition = {
             {
               id: "opt_b",
               label: "Yourself holding the House Cup and wearing a badge everyone in the hall respects.",
-              traitWeights: { ambition: 2, wisdom: 1 },
+              traitWeights: { ambition: 2 },
             },
             {
               id: "opt_c",
@@ -1725,12 +1725,12 @@ const HARRY_POTTER_SCHEMA: SurveySchemaDefinition = {
             {
               id: "opt_b",
               label: "Veritaserum (Truth Potion) so nobody can ever lie to your face again.",
-              traitWeights: { wisdom: 2, loyalty: 1, empathy_growth: -1 },
+              traitWeights: { wisdom: 2, empathy_growth: -1 },
             },
             {
               id: "opt_c",
               label: "A Memory-Clearing Draught to smoothly quiet an old sting you still replay at night.",
-              traitWeights: { empathy_growth: 1, bravery: -1 },
+              traitWeights: { loyalty: 1, bravery: -1 },
             },
             {
               id: "opt_d",
@@ -1810,7 +1810,7 @@ const HARRY_POTTER_SCHEMA: SurveySchemaDefinition = {
             {
               id: "opt_d",
               label: "Read the wax seal and trace the owl's flight path first just to figure out who sent it.",
-              traitWeights: { wisdom: 2, bravery: 1 },
+              traitWeights: { wisdom: 2 },
             },
           ],
         },
@@ -1916,27 +1916,27 @@ const HARRY_POTTER_SCHEMA: SurveySchemaDefinition = {
         {
           id: "q_hp_s8",
           type: "single_choice",
-          title: "A powerful person offers you a fast promotion if you quietly blame a coworker for a mistake.",
+          title: "A senior Ministry official offers you the Head badge—and a spot in their inner circle—if you quietly pin a ruined Potions experiment on your Potions partner.",
           required: true,
           options: [
             {
               id: "opt_a",
-              label: "Refuse flat out—you never throw someone else under the bus.",
+              label: "Refuse flat out—no badge or prestige is worth sacrificing someone who trusted you.",
               traitWeights: { loyalty: 2, empathy_growth: 2, ambition: -1 },
             },
             {
               id: "opt_b",
-              label: "Call them out publicly for even asking you to do that.",
+              label: "Expose their offer openly in front of the Great Hall, no matter who backs them.",
               traitWeights: { bravery: 2, rebellion: 2 },
             },
             {
               id: "opt_c",
-              label: "Find a clever way to clear your coworker while still showing your own skill.",
+              label: "Quietly trace the real flaw in the cauldron notes to clear your partner while proving your own mastery.",
               traitWeights: { wisdom: 2, empathy_growth: 1 },
             },
             {
               id: "opt_d",
-              label: "Take the deal—getting ahead means making tough calls.",
+              label: "Accept the arrangement—rising to the top of the Wizarding world requires unsentimental choices.",
               traitWeights: { ambition: 2, loyalty: -2, empathy_growth: -2 },
             },
           ],
@@ -1989,7 +1989,7 @@ const HARRY_POTTER_SCHEMA: SurveySchemaDefinition = {
         {
           id: "q_hp_s9",
           type: "single_choice",
-          title: "At a crowded Yule Ball after-party, popular older students start teasing your quiet friend from another House. How do you handle it?",
+          title: "After the Yule Ball, popular older students start teasing your quiet friend from another House. How do you handle it?",
           required: true,
           options: [
             {
@@ -2082,7 +2082,7 @@ const HARRY_POTTER_SCHEMA: SurveySchemaDefinition = {
         {
           id: "q_hp_e4",
           type: "likert_5",
-          title: "In the wizarding world, keeping your true feelings hidden behind Occlumency is smarter than letting even close allies read you completely.",
+          title: "Admitting you were wrong to a rival housemate is a sign of weakness, not growth.",
           required: true,
           traitKey: "empathy_growth",
           isReverse: true,
@@ -2103,7 +2103,7 @@ const HARRY_POTTER_SCHEMA: SurveySchemaDefinition = {
             {
               id: "opt_b",
               label: "Standing before a crowd where everyone realizes you are ordinary and nothing special.",
-              traitWeights: { ambition: 2, wisdom: 1 },
+              traitWeights: { ambition: 2 },
             },
             {
               id: "opt_c",

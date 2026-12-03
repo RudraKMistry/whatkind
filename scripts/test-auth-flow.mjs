@@ -201,8 +201,8 @@ async function runAuthFlowSmokeTest() {
       assert.strictEqual(codeResetData.success, true);
       assert(
         typeof codeResetData.newRecoveryCode === "string" &&
-          /^REC-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{4}-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{4}$/.test(codeResetData.newRecoveryCode) &&
-          codeResetData.newRecoveryCode !== recoveryCode,
+        /^REC-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{4}-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{4}$/.test(codeResetData.newRecoveryCode) &&
+        codeResetData.newRecoveryCode !== recoveryCode,
         "Recovery code reset must rotate and return a new recoveryCode"
       );
 
@@ -367,11 +367,11 @@ async function runAuthFlowSmokeTest() {
       },
       {
         slug: "moral-alignment",
-        expectedPromptSnippet: "leaves $40 off your receipt",
-        leakedInsightSnippet: "Opportunistic ethics toward institutions",
+        expectedPromptSnippet: "hands you $40 too much in change",
+        leakedInsightSnippet: "Exploitative ethics toward individuals",
         answers: { q_morality_3: 5 },
         verifyQuestionId: "q_morality_3",
-        expectedSignalSnippet: "Opportunistic ethics toward institutions",
+        expectedSignalSnippet: "Exploitative ethics toward individuals",
       },
       {
         slug: "dark-triad-traits",

@@ -50,6 +50,12 @@ const CHOICE_INSIGHTS: Record<string, Record<string, string>> = {
     opt_c: "Core sensitivity to entrapment, monotonous routine, and loss of agency",
     opt_d: "Core sensitivity to helplessness and failing to protect people they care about",
   },
+  q_hp_s8: {
+    opt_a: "High relational integrity; rejects status advancement that requires betraying trust",
+    opt_b: "Public whistleblower instinct; confronts corrupt power openly regardless of blowback",
+    opt_c: "Strategic problem-solver; protects allies while still showcasing competence",
+    opt_d: "Transactional climber; willing to sacrifice a peer for rapid institutional advancement",
+  },
 };
 
 const LIKERT_INSIGHTS: Record<
@@ -72,9 +78,9 @@ const LIKERT_INSIGHTS: Record<
     neutral: "Pragmatic stance toward rules depending on context",
   },
   q_hp_e4: {
-    high: "High emotional armor; guards vulnerability closely due to trust caution",
-    low: "Emotionally open; comfortable showing authentic feelings to trusted allies",
-    neutral: "Selective vulnerability depending on relationship depth",
+    high: "Pride-guarded; views admitting mistakes to rivals as weakness",
+    low: "Emotionally mature; willing to own mistakes even toward rivals",
+    neutral: "Selective humility depending on relationship and stakes",
   },
   q_hp_b2: {
     high: "Conflict-avoidant under sudden hostility; prefers low visibility over confrontation",
@@ -103,14 +109,14 @@ const LIKERT_INSIGHTS: Record<
     neutral: "Selective socializer; comfortable in crowds for limited windows",
   },
   q_mbti_ei3: {
-    high: "Decisive natural initiator; steps into leadership vacuums immediately",
-    low: "Deferential group member; prefers others to set plans and direction",
-    neutral: "Situational leader; steps up when needed without forcing control",
+    high: "Social icebreaker; initiates conversation in quiet rooms with acquaintances",
+    low: "Quiet observer; waits for others to start group conversation",
+    neutral: "Situational conversationalist; breaks the ice occasionally",
   },
   q_mbti_ei6: {
-    high: "Low vocal assertiveness in groups; self-censors dissent to preserve harmony",
-    low: "Outspoken & socially bold; voices dissent openly regardless of group pressure",
-    neutral: "Context-dependent voice; speaks up selectively when stakes feel high",
+    high: "Low-key socializer; prefers intimate one-on-one time or solitude over big crowds",
+    low: "Crowd-energized; prefers bustling group gatherings over quiet nights",
+    neutral: "Balanced comfort between quiet nights and lively groups",
   },
   q_mbti_ei8: {
     high: "Strong solitude preference; feels quiet relief when social obligations cancel",
@@ -123,9 +129,9 @@ const LIKERT_INSIGHTS: Record<
     neutral: "Balances immediate step execution with big-picture awareness",
   },
   q_mbti_sn3: {
-    high: "Familiarity-anchored; prioritizes proven comfort and predictability over novelty",
-    low: "Novelty-seeking explorer; actively chooses unfamiliar experiences over safe defaults",
-    neutral: "Balanced appetite for trusted favorites alongside occasional new picks",
+    high: "Concrete observer; recalls tangible details (colors, layouts, exact words) vividly",
+    low: "Abstract pattern-scanner; retains overall atmosphere and deeper meaning over details",
+    neutral: "Balances concrete recall with big-picture impressions",
   },
   q_mbti_sn5: {
     high: "Pragmatic realist; strongly prefers concrete facts over abstract speculation",
@@ -138,29 +144,29 @@ const LIKERT_INSIGHTS: Record<
     neutral: "Measured empathy; listens supportively without over-absorbing tension",
   },
   q_mbti_tf3: {
-    high: "Blunt vindication drive; struggles to hold back 'I told you so' remarks",
-    low: "Gracious & supportive under friction; protects friends' dignity after mistakes",
-    neutral: "Mixed restraint; occasionally points out foresight depending on closeness",
+    high: "Principle-first arbiter; weighs agreed rules and logic ahead of hurt feelings in disputes",
+    low: "Harmony-first mediator; prioritizes emotional impact before rule enforcement",
+    neutral: "Balances fair logic with emotional care during conflicts",
   },
   q_mbti_tf5: {
-    high: "Guarded interpersonal trust; instinctively screens sudden praise for hidden agendas",
-    low: "High baseline trust; accepts unexpected generosity at face value",
-    neutral: "Cautiously receptive; notices sudden flattery without immediate suspicion",
+    high: "Mechanics-first evaluator; tests numbers and logic before considering emotional impact",
+    low: "People-first evaluator; considers human impact before technical mechanics",
+    neutral: "Weighs practical mechanics alongside interpersonal impact",
   },
   q_mbti_jp2: {
-    high: "Urgency-driven procrastinator; relies on last-minute pressure to activate focus",
-    low: "Proactive planner; maintains steady momentum well ahead of distant deadlines",
-    neutral: "Moderate pacing; balances early prep with occasional bursts near deadlines",
+    high: "Spontaneous scheduler; prefers open weekends and in-the-moment choices",
+    low: "Advance planner; prefers locking in plans days ahead",
+    neutral: "Mixes loose advance structure with spontaneous room",
   },
   q_mbti_jp4: {
-    high: "Spontaneous pivot-friendly; embraces sudden detours without attachment to plans",
-    low: "Schedule-anchored; feels noticeable friction when established plans change abruptly",
-    neutral: "Adaptable within reason; handles small detours without losing stride",
+    high: "High friction tolerance for shifting plans; adapts smoothly without attachment to prior agreements",
+    low: "Expectation-anchored; feels clear internal friction when agreed plans shift last minute",
+    neutral: "Adaptable within reason; handles minor detours without losing stride",
   },
   q_mbti_jp5: {
-    high: "Persistent contingency vigilance; tracks loose ends and future prep silently",
-    low: "Present-focused ease; rarely preoccupied by unscheduled background contingencies",
-    neutral: "Occasional future-oriented prep balanced by day-to-day composure",
+    high: "Methodical organizer; naturally breaks goals into step-by-step checklists upfront",
+    low: "Organic improvisor; dives into goals without pre-built checklists",
+    neutral: "Uses light checklists for complex goals",
   },
   // Moral Alignment upgraded projective items (10)
   q_order_2: {
@@ -169,14 +175,14 @@ const LIKERT_INSIGHTS: Record<
     neutral: "Flexible compliance; weighs convenience against official expectations",
   },
   q_morality_2: {
-    high: "Zero-sum self-interest; prioritizes personal gain first in scarce competitions",
-    low: "Cooperative fairness ethic; avoids winning at others' direct expense",
-    neutral: "Pragmatic competitor; balances self-advocacy with basic fairness",
+    high: "Sabotage-tolerant competitor; willing to undermine rivals' reputations to win",
+    low: "Clean-play ethic; refuses covert sabotage even in tight competitions",
+    neutral: "Competitive edge tempered by reluctance to cross ethical lines",
   },
   q_morality_3: {
-    high: "Opportunistic ethics toward institutions; rationalizes unflagged windfalls from big entities",
-    low: "Strict personal integrity; corrects billing errors even when anonymous and undetected",
-    neutral: "Situational honesty; conflicted between windfall convenience and strict fairness",
+    high: "Exploitative ethics toward individuals; pockets accidental change from small vendors",
+    low: "Strict personal honesty; returns accidental over-change even when unnoticed",
+    neutral: "Situational honesty; conflicted between windfall convenience and fairness",
   },
   q_order_4: {
     high: "Relational loyalty over institutional duty; protects close allies before official rules",
@@ -189,9 +195,9 @@ const LIKERT_INSIGHTS: Record<
     neutral: "Nuanced view of tradition; recognizes both stability and gatekeeping",
   },
   q_morality_6: {
-    high: "Cynical merit/victim-blaming lens; views exploitation as a failure of vigilance",
-    low: "High protective compassion; places responsibility on exploiters rather than victims",
-    neutral: "Mixed attribution; values street-smarts without excusing exploitation",
+    high: "Exploitative opportunism; knowingly accepts unfairly lopsided deals without warning others",
+    low: "Protective fairness; flags lopsided errors rather than taking advantage",
+    neutral: "Mixed restraint on lopsided deals depending on context",
   },
   q_order_8: {
     high: "Principled impartiality; enforces agreed terms consistently regardless of personal pleas",
@@ -204,25 +210,25 @@ const LIKERT_INSIGHTS: Record<
     neutral: "Cautious competitor; weighs defensive maneuvering against fair play",
   },
   q_order_12: {
-    high: "High autonomy / spontaneity drive; experiences rigid structure as suffocating",
-    low: "Structure-oriented; finds security and calm in predictable schedules",
-    neutral: "Balanced need for loose structure with room for spontaneity",
+    high: "High anti-codification autonomy; invents own rules rather than following formal codes",
+    low: "Code-respecting; anchors choices to formal expectations and established standards",
+    neutral: "Balances personal discretion with respect for formal codes",
   },
   q_morality_12: {
-    high: "Retributive deterrence mindset; insists on clear consequences to prevent repeat harm",
-    low: "Merciful / restorative stance; willing to forgive without demanding payback",
-    neutral: "Measured accountability; weighs deterrence against grace",
+    high: "Disproportionate vengeance drive; seeks to make wrongdoers suffer more in return",
+    low: "Restorative restraint; rejects disproportionate retaliation after conflict",
+    neutral: "Measured accountability without disproportionate payback",
   },
   // Dark Triad upgraded projective items (11)
   q_dt_m1: {
-    high: "Calculated social chameleon; uses mood-reading and mirroring as persuasion leverage",
-    low: "Unfiltered authenticity; avoids strategic mirroring to manufacture agreement",
+    high: "Calculated flattery & emotional mirroring used deliberately as persuasion leverage",
+    low: "Unfiltered authenticity; avoids strategic flattery to manufacture compliance",
     neutral: "Tactful communicator; adapts tone lightly without deliberate manipulation",
   },
   q_dt_n1: {
-    high: "High social centrality self-image; expects natural deference and authority in groups",
-    low: "Egalitarian self-view; blends comfortably without expecting group deference",
-    neutral: "Moderate leadership confidence; occasionally steps into central roles",
+    high: "Authority entitlement; feels frustrated when groups do not defer to them",
+    low: "Egalitarian team member; comfortable sharing or stepping back from authority",
+    neutral: "Moderate leadership preference without entitlement frustration",
   },
   q_dt_m2: {
     high: "Strategic intelligence-gatherer; catalogs others' vulnerabilities for negotiation leverage",
@@ -230,24 +236,24 @@ const LIKERT_INSIGHTS: Record<
     neutral: "Observant listener; notices cues without systematically weaponizing them",
   },
   q_dt_p2: {
-    high: "High sensation & risk appetite; seeks adrenaline and high-stakes volatility",
-    low: "Risk-averse & steady; prefers safe, predictable paths over high-stakes thrills",
-    neutral: "Moderate thrill tolerance; enjoys calculated risk without chasing chaos",
+    high: "Reckless thrill-seeking; pushes limits even when warned others could get hurt",
+    low: "Cautious & harm-aware; avoids reckless risks when others' safety is warned",
+    neutral: "Moderate risk tolerance without disregarding warnings of harm",
   },
   q_dt_n4: {
-    high: "Grandiose destiny drive; rejects ordinary paths in favor of exceptional status",
-    low: "Grounded contentment; comfortable with an ordinary, balanced life",
-    neutral: "Healthy ambition; aspires to growth without feeling superior to ordinary life",
+    high: "Grandiose superiority belief; views self as more gifted and destined than ordinary peers",
+    low: "Grounded egalitarianism; feels no innate superiority over ordinary peers",
+    neutral: "Healthy ambition without grandiose superiority over others",
   },
   q_dt_p4: {
-    high: "Cold grudge retention; masks resentment with politeness while withholding forgiveness",
-    low: "Low vindictiveness; resolves betrayal openly or releases grudges over time",
-    neutral: "Guarded boundary-setter; polite externally while staying cautious after betrayal",
+    high: "Vindictive retaliation drive; ensures anyone who crosses them pays for it",
+    low: "Low vindictiveness; releases slights without pursuing payback",
+    neutral: "Guarded boundary-setter without active retaliation",
   },
   q_dt_m5: {
-    high: "Utilitarian diplomacy; maintains strategic warmth purely for future utility",
-    low: "Direct transparency; struggles to fake warmth toward people they dislike",
-    neutral: "Pragmatic civility; keeps peace without heavy strategic calculation",
+    high: "Purely extractive networking; stays close to disliked people solely to use them later",
+    low: "Genuine relationship filter; refuses fake closeness purely for extraction",
+    neutral: "Pragmatic civility without heavy extractive intent",
   },
   q_dt_n7: {
     high: "Strong exclusivity & status gratification; energized by velvet-rope prestige",
@@ -255,9 +261,9 @@ const LIKERT_INSIGHTS: Record<
     neutral: "Mild appreciation for earned access without strong status fixation",
   },
   q_dt_p7: {
-    high: "Unencumbered execution bias; dismisses social approval to push outcomes through",
-    low: "Consensus-sensitive actor; weighs social impact and approval carefully before acting",
-    neutral: "Pragmatic balance between moving fast and checking stakeholder buy-in",
+    high: "Callous outcome bias; dismisses harm or bent rules as mere slowdowns",
+    low: "Conscientious actor; refuses results that require bending rules or hurting people",
+    neutral: "Pragmatic balance between moving fast and respecting boundaries",
   },
   q_dt_m8: {
     high: "Indirect tactical patience; lets rivals overextend and self-sabotage quietly",
@@ -265,9 +271,9 @@ const LIKERT_INSIGHTS: Record<
     neutral: "Selective restraint; picks battles rather than always confronting head-on",
   },
   q_dt_p8: {
-    high: "High emotional detachment under crisis; stays coldly analytical amid others' distress",
-    low: "High affective resonance; feels immediate emotional empathy during crises",
-    neutral: "Controlled composure; stays steady without shutting off empathy",
+    high: "Callous emotional irritation; feels annoyed rather than sympathetic when others panic or cry",
+    low: "High affective empathy; feels natural care when others are distressed",
+    neutral: "Controlled composure without irritation at others' distress",
   },
 };
 

@@ -334,11 +334,11 @@ export function synthesizePersonDossier(
     Number(signalByQuestionId.get("q_mbti_jp2")!.selectedValue) >= 4
   ) {
     crossQuizTensions.push({
-      id: "judging-procrastinator",
-      title: "Structured Preferences Paired with Urgency Pacing",
+      id: "judging-reopener",
+      title: "Structured Preferences Paired with Choice Reopening",
       kind: "paradox",
       summary:
-        "Prefers Judging closure overall, but relies on deadline pressure to activate peak execution.",
+        "Prefers Judging closure overall, yet keeps reopening settled decisions to check for a slightly better angle.",
       evidence: [
         `MBTI Judging Lean: ${mbtiJP}% J`,
         `q_mbti_jp2: ${signalByQuestionId.get("q_mbti_jp2")!.signal}`,
