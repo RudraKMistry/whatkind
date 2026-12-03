@@ -351,6 +351,13 @@ async function runAuthFlowSmokeTest() {
       const latestRaw = await latestRes.text();
       assert(!latestRaw.includes("hiddenSignal"), "/api/profile/latest must NEVER leak hiddenSignal");
       assert(!latestRaw.includes("answerLogs"), "/api/profile/latest must NEVER leak answerLogs");
+      assert(!latestRaw.includes("schemaJson"), "/api/profile/latest must NEVER leak schemaJson");
+      const latestJson = JSON.parse(latestRaw);
+      const hpLatestAnalysis = latestJson.results?.["harry-potter-character"]?.result?.detailedAnalysis;
+      assert(
+        typeof hpLatestAnalysis === "string" && hpLatestAnalysis.includes("\n\n"),
+        "/api/profile/latest must return enriched multi-paragraph detailedAnalysis for harry-potter-character"
+      );
 
       console.log("✔ 7c. Harry Potter zero-leak verification on public quiz page, submit, and /api/profile/latest passed");
     }
@@ -427,6 +434,15 @@ async function runAuthFlowSmokeTest() {
       const latestAfterRaw = await latestAfterUpgrades.text();
       assert(!latestAfterRaw.includes("hiddenSignal"), "/api/profile/latest must NEVER leak hiddenSignal");
       assert(!latestAfterRaw.includes("answerLogs"), "/api/profile/latest must NEVER leak answerLogs");
+      assert(!latestAfterRaw.includes("schemaJson"), "/api/profile/latest must NEVER leak schemaJson");
+      const latestAfterJson = JSON.parse(latestAfterRaw);
+      for (const quiz of upgradedQuizChecks) {
+        const analysis = latestAfterJson.results?.[quiz.slug]?.result?.detailedAnalysis;
+        assert(
+          typeof analysis === "string" && analysis.includes("\n\n"),
+          `/api/profile/latest must return enriched multi-paragraph detailedAnalysis for ${quiz.slug}`
+        );
+      }
 
       // Verify attemptNumber incremented to 2 on retake of mbti-16-personality
       const mbtiRetakeDb = await prisma.response.findUnique({

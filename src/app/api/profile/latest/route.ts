@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { getAuthenticatedRespondent } from "@/lib/respondent-auth";
+import { calculatePsychometrics } from "@/lib/scoring";
+import type { SurveySchemaDefinition } from "@/types/survey";
 
 const LatestQuerySchema = z.object({
   profileToken: z.string().trim().min(8),
@@ -44,7 +46,7 @@ export async function POST(request: NextRequest) {
         responses: {
           orderBy: { createdAt: "desc" },
           include: {
-            campaign: { select: { slug: true } },
+            campaign: { select: { slug: true, schemaJson: true } },
             consent: { select: { agreedAt: true, tcChecksum: true } },
           },
         },
@@ -62,8 +64,18 @@ export async function POST(request: NextRequest) {
 
       let psychometrics: unknown = null;
       try {
-        const parsedAnswers = JSON.parse(r.answersJson);
-        psychometrics = parsedAnswers?._psychometrics || null;
+        const parsedAnswers = JSON.parse(r.answersJson) as Record<string, unknown>;
+        if (parsedAnswers && typeof parsedAnswers === "object" && r.campaign.schemaJson) {
+          try {
+            const parsedSchema = JSON.parse(r.campaign.schemaJson) as SurveySchemaDefinition;
+            psychometrics = calculatePsychometrics(parsedSchema, parsedAnswers);
+          } catch {
+            psychometrics = null;
+          }
+        }
+        if (!psychometrics) {
+          psychometrics = parsedAnswers?._psychometrics || null;
+        }
       } catch {
         psychometrics = null;
       }

@@ -110,99 +110,288 @@ export function calculatePsychometrics(
     });
     const mbtiCode = letters.join("");
 
-    const MBTI_16_ARCHETYPES: Record<string, { title: string; group: string; subtitle: string }> = {
+    interface MbtiProfileDef {
+      title: string;
+      group: string;
+      subtitle: string;
+      coreIdentity: string;
+      strengths: string;
+      blindSpots: string;
+      workAndDecisions: string;
+      relationships: string;
+    }
+
+    const MBTI_16_ARCHETYPES: Record<string, MbtiProfileDef> = {
       INTJ: {
         title: "The Architect (INTJ)",
         group: "Analysts (NT)",
         subtitle: "Strategic, independent, and always three moves ahead—now you know WhatKind of blueprint runs your mind.",
+        coreIdentity:
+          "You lead with quiet foresight and systems-level clarity. Rather than accepting how things have always been done, you naturally dismantle complex problems into underlying principles and rebuild them into cleaner, long-term designs.",
+        strengths:
+          "Your greatest edge is independent strategic judgment. You spot structural flaws early, hold high standards without needing external applause, and stay composed when executing multi-step plans that would overwhelm less patient thinkers.",
+        blindSpots:
+          "Under heavy stress, you can grow overly detached, dismissive of ideas that lack immediate rigor, or stuck perfecting a private blueprint instead of inviting early feedback from the people who will live with it.",
+        workAndDecisions:
+          "At work, you thrive when given autonomy, clear objectives, and room to optimize systems rather than micromanaged busywork. You decide by weighing long-range consequences and logical consistency over short-term consensus.",
+        relationships:
+          "In relationships, you value depth, intellectual honesty, and loyalty over small talk. Sharing your reasoning—and occasionally your feelings—before you reach a final verdict helps others feel included rather than managed.",
       },
       INTP: {
         title: "The Logician (INTP)",
         group: "Analysts (NT)",
         subtitle: "Endless curiosity meets razor-sharp skepticism—the exact WhatKind of thinker who questions the rulebook itself.",
+        coreIdentity:
+          "You are driven by an insatiable need to understand how things actually work beneath the surface. You treat ideas as living puzzles, constantly testing assumptions and refining your own mental models.",
+        strengths:
+          "Original analysis and intellectual flexibility set you apart. You see non-obvious connections, stay calm in theoretical ambiguity, and rarely fall for groupthink when the evidence does not add up.",
+        blindSpots:
+          "Your gift for endless exploration can turn into analysis paralysis or unfinished projects once the core puzzle is solved. Under pressure, you may retreat into your head and overlook the emotional urgency of a moment.",
+        workAndDecisions:
+          "You do your best work in environments that reward curiosity, root-cause thinking, and unconventional solutions. You decide by stress-testing logic for internal coherence, even if that means revising your own view mid-stream.",
+        relationships:
+          "You connect best with people who enjoy playful debate, respect your need for solo recharge, and appreciate subtle humor. Remembering to voice appreciation directly—not just assume it is obvious—keeps close bonds warm.",
       },
       ENTJ: {
         title: "The Commander (ENTJ)",
         group: "Analysts (NT)",
         subtitle: "Decisive, ambitious, and built to organize chaos into momentum—a formidable WhatKind of leader.",
+        coreIdentity:
+          "You naturally step into the driver's seat when direction is missing. Your mind scans for inefficiency, sets ambitious targets, and rallies people and resources around a clear path forward.",
+        strengths:
+          "Decisive execution, strategic confidence, and high-tempo leadership are your hallmarks. You turn vague concepts into concrete milestones and stay energized by tough challenges that require bold coordination.",
+        blindSpots:
+          "Moving fast can make you impatient with slower processors or overly blunt when critiquing weak plans. When stretched thin, you risk equating constant productivity with personal worth.",
+        workAndDecisions:
+          "You excel in leadership, strategy, and high-stakes operations where clear ownership matters. You make calls quickly using objective criteria and expect accountability from yourself and your team.",
+        relationships:
+          "You show care by solving problems, protecting loved ones, and pushing people toward their potential. Slowing down to listen without immediately fixing things deepens trust with more sensitive partners and friends.",
       },
       ENTP: {
         title: "The Debater (ENTP)",
         group: "Analysts (NT)",
         subtitle: "Quick-witted, contrarian, and energized by sparring ideas—never a dull WhatKind of mind.",
+        coreIdentity:
+          "You see the world as an open-ended playground of possibilities and perspectives. Challenging sacred cows isn't about picking fights—it's how you discover stronger truths and spark fresh momentum.",
+        strengths:
+          "Rapid synthesis, persuasive wit, and fearless adaptability give you an edge in fast-changing rooms. You generate creative pivots on the fly and spot opportunities others miss because they are too attached to routine.",
+        blindSpots:
+          "Starting ten exciting threads is easier for you than finishing the last ten percent of one. You can also unintentionally wear people down if every conversation turns into a debate when they just want empathy.",
+        workAndDecisions:
+          "You thrive in brainstorming, entrepreneurship, and strategy roles with variety and room to experiment. You decide by exploring angles and testing reactions rather than locking into rigid dogma.",
+        relationships:
+          "You bring humor, curiosity, and lively banter to every circle. Pairing your quick mind with steady follow-through on promises turns your charm into lasting reliability.",
       },
       INFJ: {
         title: "The Advocate (INFJ)",
         group: "Diplomats (NF)",
         subtitle: "Quietly intense, deeply perceptive, and guided by an inner moral compass—a rare WhatKind of idealist.",
+        coreIdentity:
+          "You combine deep emotional insight with a quiet, determined vision for how things could be better. You read unspoken dynamics effortlessly and care deeply about living in alignment with your principles.",
+        strengths:
+          "Empathy paired with foresight makes you a natural confidant and purpose-driven planner. You see both the human story and the long-term trajectory, allowing you to guide others with rare tact.",
+        blindSpots:
+          "Absorbing everyone else's feelings without firm boundaries can leave you quietly burned out. You may also hold yourself and others to unspoken ideals, pulling away abruptly when trust feels broken.",
+        workAndDecisions:
+          "You flourish in meaningful, mission-aligned work—mentoring, writing, design, or strategy—where quality and human impact matter. You decide by balancing intuitive pattern-reading with core values.",
+        relationships:
+          "You seek authentic, loyal connections rather than surface-level socializing. Letting trusted people see your unfiltered needs, instead of always being the steady listener, brings real relief.",
       },
       INFP: {
         title: "The Mediator (INFP)",
         group: "Diplomats (NF)",
         subtitle: "Poetic, principled, and fiercely loyal to your inner values—a soulful WhatKind of dreamer.",
+        coreIdentity:
+          "Your compass is anchored in authenticity, empathy, and personal meaning. Beneath a gentle exterior lives a remarkably firm set of convictions about kindness, fairness, and staying true to yourself.",
+        strengths:
+          "Deep emotional resonance, creative originality, and non-judgmental listening draw people to you. You notice subtle beauty and human nuance that faster, louder personalities often overlook.",
+        blindSpots:
+          "When reality clashes sharply with your ideals, you can feel discouraged or put off practical decisions. Taking criticism personally or avoiding necessary conflict can also leave issues unresolved too long.",
+        workAndDecisions:
+          "You thrive in creative, human-centered, or independent roles where your work feels personally meaningful. You make decisions from the inside out—checking whether a choice feels true to who you are.",
+        relationships:
+          "You offer rare warmth, patience, and devotion to the people in your inner circle. Practicing clear, direct boundary-setting helps you stay open-hearted without overextending yourself.",
       },
       ENFJ: {
         title: "The Protagonist (ENFJ)",
         group: "Diplomats (NF)",
         subtitle: "Warm, charismatic, and wired to lift the room around you—the unifying WhatKind of catalyst.",
+        coreIdentity:
+          "You are energized by helping people grow and bringing groups together around shared purpose. You naturally sense what motivates others and know how to turn potential into collective confidence.",
+        strengths:
+          "Emotional intelligence, persuasive communication, and natural mentorship make you a magnet for trust. You rally teams effortlessly and remember the human details that make people feel genuinely seen.",
+        blindSpots:
+          "Putting everyone else's harmony first can lead you to neglect your own limits or over-function for people who need to carry their own weight. You may also take group tension too personally.",
+        workAndDecisions:
+          "You shine in leadership, coaching, community building, and collaborative strategy. You decide by weighing how choices affect people's growth, morale, and long-term alignment.",
+        relationships:
+          "You are generous, attentive, and deeply invested in the people you love. Giving yourself permission to rest—and letting others care for you—keeps your warmth sustainable.",
       },
       ENFP: {
         title: "The Campaigner (ENFP)",
         group: "Diplomats (NF)",
         subtitle: "Infectious enthusiasm paired with big-picture imagination—an electric WhatKind of explorer.",
+        coreIdentity:
+          "You move through life looking for spark, meaning, and genuine human connection. Your mind leaps easily between people, stories, and possibilities, turning ordinary moments into shared adventures.",
+        strengths:
+          "Contagious optimism, creative storytelling, and social warmth are your superpowers. You help others see fresh possibilities and bring energy to stale rooms without forcing it.",
+        blindSpots:
+          "Chasing every inspiring new thread can scatter your focus and make routine follow-through feel draining. Under stress, you can overthink social signals or feel boxed in by rigid schedules.",
+        workAndDecisions:
+          "You thrive in dynamic, people-rich, or creative environments with room to improvise and inspire. You decide based on values, gut resonance, and whether an option opens new horizons.",
+        relationships:
+          "You are affectionate, curious, and fiercely loyal to the people who get your spirit. Grounding your big ideas with small, reliable habits shows partners they can count on you in the details too.",
       },
       ISTJ: {
         title: "The Logistician (ISTJ)",
         group: "Sentinels (SJ)",
         subtitle: "Grounded, dependable, and allergic to flaky excuses—the rock-solid WhatKind of anchor.",
+        coreIdentity:
+          "You believe trust is built through consistency, preparation, and doing what you said you would do. While others chase hype, you quietly keep the essential machinery of life running smoothly.",
+        strengths:
+          "Reliability, sharp recall for practical detail, and calm follow-through make you indispensable. You spot operational risks early and deliver steady results even when conditions get chaotic.",
+        blindSpots:
+          "Strong respect for proven methods can occasionally make you skeptical of unfamiliar approaches before they've had a fair test. Under stress, you may shoulder too much alone rather than delegating.",
+        workAndDecisions:
+          "You excel in structured roles—operations, finance, engineering, or project delivery—where accuracy and accountability count. You decide using verified facts, past precedent, and clear rules.",
+        relationships:
+          "You show love through steady acts of service, loyalty, and keeping your word. Making space for spontaneous detours and vocalizing appreciation helps softer personalities feel your warmth.",
       },
       ISFJ: {
         title: "The Defender (ISFJ)",
         group: "Sentinels (SJ)",
         subtitle: "Attentive, steady, and quietly protective of the people you care for—a devoted WhatKind of guardian.",
+        coreIdentity:
+          "You notice the small details that make people feel safe, remembered, and cared for. Your strength isn't loud; it's the quiet, unwavering presence that holds families, teams, and friendships together.",
+        strengths:
+          "Practical empathy, patience, and conscientious follow-through define your style. You remember what matters to people and follow through on commitments long after others lose interest.",
+        blindSpots:
+          "Saying yes to keep the peace can leave you quietly overloaded and resentful if your effort goes unacknowledged. You may also hesitate to rock the boat even when a boundary is overdue.",
+        workAndDecisions:
+          "You thrive in supportive, detail-oriented, and service-driven environments with clear expectations. You decide by considering both practical realities and how your choice affects the people involved.",
+        relationships:
+          "You are deeply loyal, thoughtful, and protective of your inner circle. Practicing asking for help directly—before you hit exhaustion—lets the people who love you show up in return.",
       },
       ESTJ: {
         title: "The Executive (ESTJ)",
         group: "Sentinels (SJ)",
         subtitle: "Structured, candid, and allergic to wasted time—a no-nonsense WhatKind of organizer.",
+        coreIdentity:
+          "You bring order to ambiguity by setting clear standards, defining roles, and getting everyone moving in step. You value competence, directness, and results you can actually measure.",
+        strengths:
+          "Decisive organization, practical realism, and dependable leadership keep projects on track. You don't shy away from tough calls and you hold yourself to the same high bar you set for others.",
+        blindSpots:
+          "When efficiency is your top priority, you can come across as overly rigid or impatient with people who need more emotional processing time. Letting go of control on low-stakes details can save energy.",
+        workAndDecisions:
+          "You excel in management, operations, law, and execution-heavy leadership. You decide swiftly using proven benchmarks, clear logic, and tangible outcomes.",
+        relationships:
+          "You are fiercely protective, loyal, and straightforward—people always know where they stand with you. Softening delivery during sensitive moments helps your good intentions land cleanly.",
       },
       ESFJ: {
         title: "The Consul (ESFJ)",
         group: "Sentinels (SJ)",
         subtitle: "Hospitable, observant, and tuned into every social nuance—the community-minded WhatKind.",
+        coreIdentity:
+          "You are naturally attuned to the social fabric around you, noticing who feels included, what traditions matter, and how to turn a group of individuals into a supportive community.",
+        strengths:
+          "Warmth, practical coordination, and social attentiveness make you the glue in most rooms. You organize people effortlessly and follow through on the thoughtful touches others forget.",
+        blindSpots:
+          "Caring deeply about harmony and social feedback can make you overly sensitive to criticism or hesitant to voice unpopular truths. Remember that you cannot—and should not—please everyone.",
+        workAndDecisions:
+          "You thrive in collaborative, client-facing, or community-centered roles with clear structure. You decide by weighing practical impact alongside group morale and shared values.",
+        relationships:
+          "You are generous, affectionate, and deeply committed to your people. Carving out guilt-free time for your own needs keeps your caregiving joyful rather than draining.",
       },
       ISTP: {
         title: "The Virtuoso (ISTP)",
         group: "Explorers (SP)",
         subtitle: "Cool-headed, hands-on, and calm under pressure—the resourceful WhatKind who fixes things fast.",
+        coreIdentity:
+          "You learn best by taking things apart, testing how they respond, and staying level-headed when everyone else panics. You value autonomy, real-world competence, and zero unnecessary drama.",
+        strengths:
+          "Crisp troubleshooting, physical or technical adaptability, and calm crisis response set you apart. You cut straight to what works in the moment without getting bogged down in theory.",
+        blindSpots:
+          "Because you prize independence and brevity, others can misread your calm detachment as indifference. Long-term routine or overly emotional debates can also make you check out fast.",
+        workAndDecisions:
+          "You do your best work in hands-on, technical, or tactical roles with freedom to solve real problems on the fly. You decide using direct observation, logic, and immediate practicality.",
+        relationships:
+          "You show care through practical help, shared activities, and steady loyalty without smothering anyone. Sharing a bit more of your inner thoughts helps partners stay connected to you.",
       },
       ISFP: {
         title: "The Adventurer (ISFP)",
         group: "Explorers (SP)",
         subtitle: "Aesthetic, present-focused, and quietly independent—an authentic WhatKind of creator.",
+        coreIdentity:
+          "You experience life vividly through sensory detail, personal values, and creative expression. Rather than preaching how others should live, you quietly embody authenticity in your own choices.",
+        strengths:
+          "Artistic sensitivity, gentle empathy, and adaptable presence make you refreshing to be around. You notice beauty in small moments and respond to people with warmth and zero pretense.",
+        blindSpots:
+          "Disliking rigid structure or confrontation can make long-range planning feel confining and cause you to bottle up frustration until you suddenly pull away.",
+        workAndDecisions:
+          "You thrive in creative, tactile, or flexible environments where you can work at your own rhythm and see tangible results. You decide by trusting your values and immediate sense of what feels right.",
+        relationships:
+          "You are tender, observant, and deeply loyal to people who respect your space. Practicing speaking up early when something bothers you keeps small tensions from quietly building.",
       },
       ESTP: {
         title: "The Entrepreneur (ESTP)",
         group: "Explorers (SP)",
         subtitle: "Bold, observant, and wired for real-time action—the high-tempo WhatKind of risk-taker.",
+        coreIdentity:
+          "You come alive when the stakes are real and the pace is fast. Sharp situational awareness lets you read rooms, spot openings, and act decisively while others are still debating.",
+        strengths:
+          "Bold initiative, persuasive energy, and tactical adaptability give you an edge in negotiations and crises. You stay grounded in facts and pivot effortlessly when plans shift.",
+        blindSpots:
+          "Craving immediate momentum can tempt you to skip long-term consequences or grow restless during slow, repetitive follow-up. Blunt honesty can also catch more sensitive folks off guard.",
+        workAndDecisions:
+          "You shine in sales, leadership, emergency response, or fast-moving ventures where quick judgment pays off. You decide based on real-time evidence, leverage, and immediate impact.",
+        relationships:
+          "You bring excitement, humor, and generous spontaneity to your circle. Slowing down occasionally for deeper emotional check-ins strengthens the foundation beneath the fun.",
       },
       ESFP: {
         title: "The Entertainer (ESFP)",
         group: "Explorers (SP)",
         subtitle: "Spontaneous, expressive, and magnetic in live rooms—the vibrant WhatKind who brings life to the party.",
+        coreIdentity:
+          "You meet life head-on with warmth, curiosity, and an instinct for turning ordinary gatherings into memorable experiences. You are deeply tuned into the energy of the present moment.",
+        strengths:
+          "Charismatic presence, practical warmth, and emotional openness make people feel instantly welcome around you. You read social energy effortlessly and bring levity when tension runs high.",
+        blindSpots:
+          "Focusing on what feels exciting right now can make long-term budgeting, tedious admin, or uncomfortable conversations easy to postpone. You may also take coldness from others too personally.",
+        workAndDecisions:
+          "You thrive in interactive, people-first, or performance-oriented roles where energy and adaptability shine. You decide by checking what feels genuine, helpful, and alive in the moment.",
+        relationships:
+          "You are affectionate, playful, and fiercely loyal to your friends and partners. Pairing your spontaneity with a few steady commitments keeps your closest bonds grounded.",
       },
     };
 
     const profile = MBTI_16_ARCHETYPES[mbtiCode] || MBTI_16_ARCHETYPES.INTJ;
-    const poleSummaries = traits.map((t, idx) => {
+
+    const describeMargin = (pct: number, winName: string, loseName: string) => {
+      if (pct >= 70) {
+        return `${winName} at ${pct}% (a clear, consistent preference that shows up reliably even under pressure)`;
+      }
+      if (pct >= 63) {
+        return `${winName} at ${pct}% (a steady preference that guides your default habits)`;
+      }
+      return `${winName} at ${pct}% (a balanced, flexible lean—you can comfortably flex toward ${loseName} when a situation calls for it)`;
+    };
+
+    const marginNotes = traits.map((t, idx) => {
       const cfg = mbtiAxes[idx];
       const winsFirst = t.score >= 50;
       const pct = winsFirst ? Math.max(51, t.score) : Math.max(51, 100 - t.score);
-      const poleName = winsFirst ? cfg.firstName : cfg.secondName;
-      return `${poleName} (${pct}%)`;
+      const winName = winsFirst ? cfg.firstName : cfg.secondName;
+      const loseName = winsFirst ? cfg.secondName : cfg.firstName;
+      return describeMargin(pct, winName, loseName);
     });
 
-    const detailedAnalysis = `Turns out this is the exact WhatKind of personality blueprint you run on: ${profile.title} (${profile.group}). Your four cognitive preferences scored ${poleSummaries.join(" · ")}.\n\n${traits.map((t) => `• ${t.name}: ${t.summary}`).join("\n")}`;
+    const p1 = `Turns out this is the exact WhatKind of personality blueprint you run on: ${profile.title}, part of the ${profile.group} family. ${profile.coreIdentity}`;
+    const p2 = `Looking at how your four preferences balance out, you leaned toward ${marginNotes[0]}, ${marginNotes[1]}, ${marginNotes[2]}, and ${marginNotes[3]}. Notice that higher percentages reflect automatic defaults, while scores in the 51%–62% band give you built-in range to adapt between styles.`;
+    const p3 = `Natural Strengths & Edge: ${profile.strengths}`;
+    const p4 = `Blind Spots & Stress Triggers: ${profile.blindSpots}`;
+    const p5 = `Work Style & Relationships: ${profile.workAndDecisions} ${profile.relationships} That combination is what makes your ${mbtiCode} profile uniquely yours.`;
+
+    const detailedAnalysis = [p1, p2, p3, p4, p5].join("\n\n");
 
     return {
       testType: "mbti_16",
@@ -541,12 +730,50 @@ export function calculatePsychometrics(
       };
     });
 
-    const strongestSkill = [...traits].sort((a, b) => b.score - a.score)[0]?.name;
-    const detailedAnalysis = `Your thinking test gives an estimated IQ of about ${estimatedIq}. Because any short test has a small margin of error (about ±${sem} points), your true score is very likely between ${confidenceInterval}.
+    const sortedDomains = [...traits].sort((a, b) => b.score - a.score);
+    const strongestDomain = sortedDomains[0];
+    const lowestDomain = sortedDomains[sortedDomains.length - 1];
+    const domainSpread = strongestDomain.score - lowestDomain.score;
 
-This puts your puzzle and logic score in the ${percentile}th percentile, meaning you scored higher than about ${percentile}% of adults. In standard score groups, this falls under "${classification}".
+    const domainBreakdown = subDomainConfigs
+      .map((cfg) => {
+        const stats = subDomainStats[cfg.key] || { correct: 0, total: 0 };
+        const pct = stats.total > 0 ? Math.round((stats.correct / stats.total) * 100) : 50;
+        return `${cfg.name}: ${stats.correct}/${stats.total} (${pct}%)`;
+      })
+      .join("; ");
 
-Across the four thinking skills, your strongest area was ${strongestSkill}, showing solid problem-solving ability even as the puzzles got harder.`;
+    let balanceCommentary =
+      "Your scores sit close together across all four areas, pointing to a remarkably even cognitive toolkit with no sharp blind spots.";
+    if (domainSpread > 30) {
+      balanceCommentary = `There is a noticeable ${domainSpread}-point gap between your top area and your lowest area, which is classic for a specialized thinker who leans heavily on preferred mental shortcuts.`;
+    } else if (domainSpread > 15) {
+      balanceCommentary = `A moderate ${domainSpread}-point spread separates your strongest and lowest areas, showing clear go-to strengths alongside solid supporting skills.`;
+    }
+
+    let realWorldStyle =
+      "In everyday problem-solving, you learn best by grounding abstract ideas in concrete examples, breaking big tasks into clear steps, and double-checking assumptions with hands-on practice.";
+    if (estimatedIq >= 130) {
+      realWorldStyle =
+        "In real-world problem-solving, you spot hidden structure quickly, connect distant concepts without step-by-step hand-holding, and stay calm when juggling multi-layered rules under time pressure.";
+    } else if (estimatedIq >= 120) {
+      realWorldStyle =
+        "In real-world problem-solving, you rapidly decode unfamiliar systems, filter out irrelevant noise, and pivot cleanly when an initial hypothesis fails.";
+    } else if (estimatedIq >= 110) {
+      realWorldStyle =
+        "In real-world problem-solving, you combine steady logical deduction with practical judgment, making you reliable at untangling multi-step workflows and spotting inconsistencies others miss.";
+    } else if (estimatedIq >= 90) {
+      realWorldStyle =
+        "In real-world problem-solving, you rely on steady, practical reasoning—working best when you can pair clear rules with real examples rather than rushing purely abstract guesswork.";
+    }
+
+    const iqP1 = `Your thinking assessment yields an estimated IQ of ${estimatedIq} (standard error of measurement ±${sem} points, placing your likely true range between ${confidenceInterval}). Across adult norms, this sits at the ${percentile}th percentile—meaning you scored higher than roughly ${percentile}% of adults—and falls within the "${classification}" band as a ${archetypeTitle}.`;
+    const iqP2 = `Across the four cognitive domains (${correctCount}/${N} total puzzles solved), your accuracy broke down as follows: ${domainBreakdown}. Each domain measures a distinct mental gear, from visual pattern recognition to rule-based verbal elimination.`;
+    const iqP3 = `Your strongest domain was ${strongestDomain.name} at ${strongestDomain.score}%, while your lowest was ${lowestDomain.name} at ${lowestDomain.score}%. ${balanceCommentary}`;
+    const iqP4 = `${realWorldStyle}`;
+    const iqP5 = `WhatKind Cognitive Takeaway: Lean on ${strongestDomain.name} as your anchor when tackling tough decisions, and deliberately stretch ${lowestDomain.name} with low-stakes puzzles or unfamiliar formats to round out your mental range.`;
+
+    const detailedAnalysis = [iqP1, iqP2, iqP3, iqP4, iqP5].join("\n\n");
 
     return {
       testType,
@@ -596,49 +823,127 @@ Across the four thinking skills, your strongest area was ${strongestSkill}, show
     const goodAxis = goodScore >= 60 ? "good" : goodScore <= 40 ? "evil" : "neutral";
     const alignmentKey = `${lawAxis}_${goodAxis}`;
 
-    const ALIGNMENT_PROFILES: Record<string, { title: string; subtitle: string }> = {
+    interface AlignmentProfileDef {
+      title: string;
+      subtitle: string;
+      decisionStyle: string;
+      strengths: string;
+      blindSpots: string;
+      everydayTakeaway: string;
+    }
+
+    const ALIGNMENT_PROFILES: Record<string, AlignmentProfileDef> = {
       lawful_good: {
         title: "Rule-Following & Kind (Lawful Good)",
         subtitle: "The Honest Helper: You follow rules and keep your promises while always trying to do what is kind and fair for others.",
+        decisionStyle:
+          "When faced with a tough call, you look for the path that protects people without breaking trust or cutting corners. You believe fair systems and personal integrity are how communities stay safe.",
+        strengths:
+          "Dependability, moral courage, and principled consistency are your core strengths. People trust your word because you hold yourself to the same standard you expect from everyone else.",
+        blindSpots:
+          "Your biggest tension comes when an official rule clashes with human kindness—you can feel torn, or hold yourself to impossibly rigid standards when a messy compromise is needed.",
+        everydayTakeaway:
+          "In daily life and relationships, you are the anchor people call when they need fair advice and steady protection. Remembering that bending a minor rule for compassion doesn't compromise your integrity keeps you balanced.",
       },
       neutral_good: {
         title: "Balanced & Kind (Neutral Good)",
         subtitle: "The Caring Giver: You focus on helping people and doing the right thing, whether or not a rule tells you to.",
+        decisionStyle:
+          "When making tough calls, you put human well-being first and treat rules as helpful tools rather than sacred commands. If a policy helps people, you follow it; if it causes needless harm, you quietly work around it.",
+        strengths:
+          "Practical empathy, flexibility, and genuine goodwill define your approach. You focus on real outcomes for real people instead of getting trapped in turf wars or ego.",
+        blindSpots:
+          "Because you prioritize harmony and helping others, you can overextend yourself trying to rescue everyone or hesitate to take a firm stand when two good people want opposite things.",
+        everydayTakeaway:
+          "In everyday relationships, you bring warmth without dogma—people feel safe around you. Setting clear personal boundaries ensures your generosity stays sustainable.",
       },
       chaotic_good: {
         title: "Free-Spirited & Kind (Chaotic Good)",
         subtitle: "The Kind Rebel: You care deeply about people and freedom, and you are willing to break unfair rules to help others.",
+        decisionStyle:
+          "In hard moments, you trust your conscience over any handbook. Bureaucracy, gatekeeping, and hollow tradition carry zero weight with you if someone in front of you needs help right now.",
+        strengths:
+          "Moral independence, fierce compassion, and fearless advocacy set you apart. You challenge unfair systems early and act decisively when others are still waiting for permission.",
+        blindSpots:
+          "Moving fast on gut conviction can sometimes create collateral friction with teammates who rely on predictable process—and occasionally a rule exists for a safety reason you didn't pause to check.",
+        everydayTakeaway:
+          "In daily life, you are the friend who shows up when it counts and speaks up for the underdog. Pairing your rebellious heart with a little patience for coordination multiplies your impact.",
       },
       lawful_neutral: {
         title: "Rule-Following & Neutral (Lawful Neutral)",
         subtitle: "The Fair Judge: You believe rules, order, and keeping your word matter most, and you apply them steadily to everyone.",
+        decisionStyle:
+          "When making tough calls, you lean on clear principles, precedent, and impartiality. You believe fairness means applying the same standard to friends and strangers alike, regardless of mood.",
+        strengths:
+          "Objectivity, reliability, and steady structure are your greatest assets. In chaotic rooms, you are the calm voice asking what was actually agreed upon and how to keep things fair.",
+        blindSpots:
+          "Leaning too hard on procedure can come across as cold when someone simply needs empathy first—or leave you slow to adapt when an outdated rule no longer fits reality.",
+        everydayTakeaway:
+          "In everyday decisions, your consistency builds deep long-term trust. Checking in on the human story alongside the rulebook keeps your fairness warm rather than mechanical.",
       },
       neutral_neutral: {
         title: "Balanced Middle Ground (True Neutral)",
         subtitle: "The Practical Balancer: You prefer a balanced middle path, stay independent, and decide things case by case rather than taking extreme sides.",
+        decisionStyle:
+          "You resist ideological extremes and weigh each dilemma on its own facts. Rather than defaulting to blind obedience or reflexive rebellion, you ask what is practical, proportionate, and sustainable.",
+        strengths:
+          "Grounded perspective, adaptability, and low-drama judgment make you a natural mediator. You see merit on multiple sides and keep a cool head when others polarize.",
+        blindSpots:
+          "Staying carefully balanced can occasionally look like fence-sitting when a moment demands an unmistakable moral stand or decisive commitment.",
+        everydayTakeaway:
+          "In daily relationships, you offer calm, non-judgmental space. Knowing which core values you will never negotiate helps you step off the fence when it truly matters.",
       },
       chaotic_neutral: {
         title: "Free-Spirited & Neutral (Chaotic Neutral)",
         subtitle: "The Free Spirit: You value your own freedom above all else, follow your instincts, and dislike being tied down by strict rules.",
+        decisionStyle:
+          "When choosing, your top priority is preserving autonomy and staying true to your immediate instincts. You resist rigid expectations, unsolicited authority, and one-size-fits-all obligations.",
+        strengths:
+          "Authentic independence, adaptability, and creative spontaneity keep you nimble. You rarely get trapped in sunk-cost routines or social conformity.",
+        blindSpots:
+          "Prized freedom can drift into flakiness or self-centeredness if commitments to close friends and teammates get treated as optional whenever your mood shifts.",
+        everydayTakeaway:
+          "In everyday life, you bring fresh air and honest individuality. Keeping a few ironclad promises to the people you love lets you stay free without burning bridges.",
       },
       lawful_evil: {
         title: "Rule-Following & Self-First (Lawful Evil)",
         subtitle: "The Strict Controller: You carefully use rules, rank, and systems to gain power and put your own goals first.",
+        decisionStyle:
+          "You treat rules, hierarchy, and contracts as strategic instruments. When facing a dilemma, you look for the leverage point inside the system that advances your position while keeping your hands technically clean.",
+        strengths:
+          "Disciplined ambition, sharp institutional awareness, and calculated follow-through give you strong command over complex environments.",
+        blindSpots:
+          "Viewing people primarily through leverage and rank breeds quiet resentment—and once others sense you only honor the letter of a deal, genuine loyalty disappears.",
+        everydayTakeaway:
+          "In everyday interactions, your strategic clarity can achieve big goals, but building real reciprocity and caring about outcomes beyond your own win is what turns influence into lasting respect.",
       },
       neutral_evil: {
         title: "Practical & Self-First (Neutral Evil)",
         subtitle: "The Self-First Opportunist: You look out for number one above everything else, and bend or drop loyalties whenever it helps you get ahead.",
+        decisionStyle:
+          "Your compass is purely pragmatic self-interest: you follow rules when convenient, break them when the risk is low, and evaluate commitments by what they return to you.",
+        strengths:
+          "Clear-eyed realism, self-preservation, and freedom from naive sentimentality mean you rarely get exploited or blindsided by wishful thinking.",
+        blindSpots:
+          "Treating every relationship as transactional leaves you isolated when you actually need someone in your corner without a price tag.",
+        everydayTakeaway:
+          "In daily life, protecting your own interests is healthy—but practicing uncalculated generosity with trusted people builds the safety net that pure opportunism never can.",
       },
       chaotic_evil: {
         title: "Rule-Breaking & Self-First (Chaotic Evil)",
         subtitle: "The Reckless Rule-Breaker: You act on sudden urges and self-interest with little care for rules or how your choices hurt other people.",
+        decisionStyle:
+          "In the heat of the moment, impulse and personal appetite override both social norms and long-term consequences. You push boundaries just to see what you can get away with.",
+        strengths:
+          "Unfiltered nerve and refusal to be intimidated mean you don't freeze up in high-friction moments or bow to empty pressure.",
+        blindSpots:
+          "Unchecked impulse and disregard for others' boundaries reliably trigger backlash, broken trust, and self-sabotage that costs far more than the short-term thrill.",
+        everydayTakeaway:
+          "In everyday life, pausing long enough to weigh tomorrow's fallout—and noticing the real impact on the people around you—turns raw nerve into constructive agency.",
       },
     };
 
-    const profile = ALIGNMENT_PROFILES[alignmentKey] || {
-      title: "Balanced Middle Ground (True Neutral)",
-      subtitle: "Your position on the 2-way map of rules versus freedom and kindness versus self-interest.",
-    };
+    const profile = ALIGNMENT_PROFILES[alignmentKey] || ALIGNMENT_PROFILES.neutral_neutral;
 
     const archetypeTitle = profile.title;
     const archetypeSubtitle = profile.subtitle;
@@ -662,14 +967,36 @@ Across the four thinking skills, your strongest area was ${strongestSkill}, show
       },
     ];
 
-    const detailedAnalysis = `Your answers place you in the "${archetypeTitle}" group on the moral map. With a Rules & Order score of ${lawScore}% and a Kindness & Helping Others score of ${goodScore}%, your choices show how you balance sticking to rules against caring for people directly.`;
+    const describeOrderLean = (s: number) => {
+      if (s >= 75) return `a strong lean toward Rules & Order (${s}%)`;
+      if (s >= 60) return `a clear lean toward Rules & Order (${s}%)`;
+      if (s <= 25) return `a strong lean toward personal freedom over rules (${s}% Order)`;
+      if (s <= 40) return `a clear independent lean against rigid rules (${s}% Order)`;
+      return `a balanced middle-ground stance between rules and autonomy (${s}% Order)`;
+    };
+
+    const describeMoralLean = (s: number) => {
+      if (s >= 75) return `a strong commitment to Kindness & Helping Others (${s}%)`;
+      if (s >= 60) return `a clear lean toward Kindness & Helping Others (${s}%)`;
+      if (s <= 25) return `a strong self-first focus (${s}% Kindness)`;
+      if (s <= 40) return `a clear self-interest priority (${s}% Kindness)`;
+      return `a pragmatic balance between self-interest and altruism (${s}% Kindness)`;
+    };
+
+    const moralP1 = `Your ethical compass places you in "${archetypeTitle}". On the two-axis map, you registered ${describeOrderLean(lawScore)} paired with ${describeMoralLean(goodScore)}. Together, these two dimensions reveal both how you view shared rules and structure and how heavily you weigh other people's well-being against your own interests when real-world trade-offs get personal, costly, or uncomfortable in everyday life, work, and close relationships. Reading both axes side by side shows not just what you believe in theory, but what you default to under pressure.`;
+    const moralP2 = `How You Make Tough Calls: ${profile.decisionStyle}`;
+    const moralP3 = `Core Moral Strengths: ${profile.strengths}`;
+    const moralP4 = `Ethical Tensions & Blind Spots: ${profile.blindSpots}`;
+    const moralP5 = `WhatKind Takeaway: ${profile.everydayTakeaway}`;
+
+    const detailedAnalysis = [moralP1, moralP2, moralP3, moralP4, moralP5].join("\n\n");
 
     return {
       testType,
       archetypeTitle,
       archetypeSubtitle,
       primaryMetricLabel: "Moral Style",
-      primaryMetricValue: archetypeTitle,
+      primaryMetricValue: `Order ${lawScore}% · Good ${goodScore}%`,
       traits,
       detailedAnalysis,
     };
@@ -768,7 +1095,146 @@ Across the four thinking skills, your strongest area was ${strongestSkill}, show
     }
 
     const avgDark = Math.round(traits.reduce((acc, t) => acc + t.score, 0) / traits.length);
-    const detailedAnalysis = `Your overall score on these three traits is ${avgDark}% (the typical average is around 35%). Based on your scores, your style fits "${archetypeTitle}". You showed ${traits[0].level.toLowerCase()} strategic plotting (${traits[0].score}%), ${traits[1].level.toLowerCase()} focus on status and praise (${traits[1].score}%), and ${traits[2].level.toLowerCase()} comfort with risk and conflict (${traits[2].score}%).`;
+
+    interface DarkTriadVectorDef {
+      identity: string;
+      advantages: string;
+      watchOuts: string;
+      takeaway: string;
+    }
+
+    const DARK_TRIAD_VECTORS: Record<string, DarkTriadVectorDef> = {
+      "The Bold Power-Seeker": {
+        identity:
+          "All three Dark Triad dimensions are elevated together—a rare combination of long-range calculation, high-visibility ambition, and low hesitation under pressure.",
+        advantages:
+          "Your practical edge is formidable drive in competitive, high-stakes arenas: you negotiate hard, project confidence, and rarely freeze when conflict escalates.",
+        watchOuts:
+          "The primary interpersonal risk is burning through trust quickly. When people feel managed, outshone, or pushed aside, allies turn into quiet adversaries.",
+        takeaway:
+          "Channel your intensity into transparent, win-win leadership where your ambition lifts the room rather than treating relationships as disposable stepping stones.",
+      },
+      "The Ambitious Strategist": {
+        identity:
+          "You pair elevated strategic planning with a strong appetite for status and recognition, while keeping impulsive risk-taking in check.",
+        advantages:
+          "You excel at reading organizational politics, building visible wins, and advancing through structured influence rather than reckless disruption.",
+        watchOuts:
+          "Watch out for appearing overly image-conscious or transactional—people may respect your competence while wondering whether your warmth is genuine.",
+        takeaway:
+          "Pairing your strategic drive with sincere credit-sharing and steady empathy turns short-term status into durable, loyal influence.",
+      },
+      "The Cold Tactician": {
+        identity:
+          "You combine cool, deliberate strategy with calm detachment under stress, without chasing applause or needing the spotlight.",
+        advantages:
+          "In crises, tough negotiations, or messy turnarounds, you stay remarkably level-headed—immune to flattery, panic, or emotional manipulation.",
+        watchOuts:
+          "Your detached precision can feel chilly or unreadable to teammates and partners who rely on emotional warmth to feel safe.",
+        takeaway:
+          "Letting trusted people see your intentions openly—and softening delivery in close relationships—keeps your calm edge from creating unnecessary distance.",
+      },
+      "The Fearless Attention-Seeker": {
+        identity:
+          "High status drive meets bold risk-taking, without heavy behind-the-scenes scheming. You play visibly, loudly, and unapologetically.",
+        advantages:
+          "Charismatic presence, bold initiative, and willingness to take big swings make you memorable in entrepreneurial, creative, or leadership settings.",
+        watchOuts:
+          "Chasing the spotlight while brushing past social guardrails can spark avoidable drama, overpromising, or friction with quieter collaborators.",
+        takeaway:
+          "Grounding your boldness with active listening and steady follow-through ensures people cheer for your wins instead of bracing for fallout.",
+      },
+      "The Quiet Planner": {
+        identity:
+          "Only strategic calculation is elevated—you think several moves ahead and protect your leverage quietly, without ego-driven grandstanding or recklessness.",
+        advantages:
+          "You are sharp at spotting hidden incentives, avoiding naive traps, and guiding outcomes behind the scenes without triggering ego battles.",
+        watchOuts:
+          "Over-relying on guardedness or indirect maneuvering can make close colleagues feel kept at arm's length when directness would build faster trust.",
+        takeaway:
+          "Use your foresight to protect boundaries and solve complex problems, while letting candor lead in low-stakes everyday relationships.",
+      },
+      "The Spotlight Seeker": {
+        identity:
+          "Your drive for admiration, status, and leadership stands out, while your strategic manipulation and risk-taking remain in everyday ranges.",
+        advantages:
+          "Natural confidence, persuasive energy, and desire to excel push you to take initiative and inspire momentum when others hesitate.",
+        watchOuts:
+          "Taking criticism too hard or hogging credit in group wins can quietly erode goodwill among peers who want shared recognition.",
+        takeaway:
+          "When you pair your healthy ambition with genuine curiosity about others, your confidence becomes magnetic rather than competitive.",
+      },
+      "The Fearless Rule-Bender": {
+        identity:
+          "Calmness under stress and appetite for bold risk are elevated, without calculated scheming or vanity.",
+        advantages:
+          "You handle pressure, uncertainty, and high-tempo pivots effortlessly—staying composed when standard playbooks fall apart.",
+        watchOuts:
+          "Low sensitivity to caution can lead you to underestimate emotional fallout or skip rules that protect long-term stability.",
+        takeaway:
+          "Keep a trusted sounding board around for high-stakes calls so your nerve stays an asset rather than an unforced risk.",
+      },
+      "The Open & Caring Helper": {
+        identity:
+          "All three traits sit at or below the low threshold—indicating high sincerity, humility, and genuine concern for others' well-being.",
+        advantages:
+          "People instinctively trust you. You build deep, low-drama relationships and collaborate without hidden agendas or ego friction.",
+        watchOuts:
+          "Because you assume good faith and dislike confrontation, high-leverage negotiators or manipulative personalities may try to test your boundaries.",
+        takeaway:
+          "Your warmth is a genuine strength—just remember that saying 'no' firmly and reading incentives clearly doesn't make you cynical, it keeps you safe.",
+      },
+      "The Balanced Realist": {
+        identity:
+          "Your scores sit in a healthy, adaptable middle band—balancing self-advocacy with genuine care and social awareness.",
+        advantages:
+          "You can negotiate firmly and protect your interests when needed, without losing warmth, humility, or emotional connection.",
+        watchOuts:
+          "Depending on the room, you may occasionally hesitate between asserting yourself hard and keeping harmony—knowing which gear fits the moment is key.",
+        takeaway:
+          "Your balanced profile gives you rare range: lean on your realism in tough negotiations and your empathy in close relationships.",
+      },
+    };
+
+    const vectorProfile = DARK_TRIAD_VECTORS[archetypeTitle] || DARK_TRIAD_VECTORS["The Balanced Realist"];
+
+    const normComparison =
+      avgDark <= 25
+        ? `well below the ~35% population average`
+        : avgDark <= 40
+          ? `right around the ~35% population average`
+          : avgDark <= 55
+            ? `moderately above the ~35% population average`
+            : `notably above the ~35% population average`;
+
+    const describeMach = (s: number, lvl: string) =>
+      s >= 60
+        ? `Strategic Manipulation (${s}%, ${lvl}) shows strong long-range calculation and guarded realism in negotiations`
+        : s >= 45
+          ? `Strategic Manipulation (${s}%, ${lvl}) reflects practical awareness of incentives without constant scheming`
+          : `Strategic Manipulation (${s}%, ${lvl}) shows straightforward, transparent communication over mind games`;
+
+    const describeNarc = (s: number, lvl: string) =>
+      s >= 60
+        ? `Status & Admiration Drive (${s}%, ${lvl}) points to strong confidence, leadership hunger, and sensitivity to recognition`
+        : s >= 45
+          ? `Status & Admiration Drive (${s}%, ${lvl}) reflects healthy self-assurance balanced with humility`
+          : `Status & Admiration Drive (${s}%, ${lvl}) shows low ego attachment and comfort sharing the spotlight`;
+
+    const describePsych = (s: number, lvl: string) =>
+      s >= 60
+        ? `Calmness & Risk-Taking (${s}%, ${lvl}) indicates high stress tolerance, bold nerve, and low fear of friction`
+        : s >= 45
+          ? `Calmness & Risk-Taking (${s}%, ${lvl}) shows steady composure without reckless impulse`
+          : `Calmness & Risk-Taking (${s}%, ${lvl}) reflects strong conscientiousness and care for how choices affect others`;
+
+    const dtP1 = `Your composite Dark Triad index is ${avgDark}%, placing you ${normComparison}. Taken together, your pattern maps to "${archetypeTitle}"—${vectorProfile.identity} Rather than treating these three traits as a moral label, this breakdown looks at how strategy, ego drive, and emotional detachment combine in your everyday decisions, negotiations, and relationships. Understanding where each lever runs high—and where it stays restrained—helps you use your strengths without creating avoidable friction.`;
+    const dtP2 = `Trait-by-Trait Dynamics: ${describeMach(mScore, traits[0].level)}; ${describeNarc(nScore, traits[1].level)}; and ${describePsych(pScore, traits[2].level)}.`;
+    const dtP3 = `Practical Advantages & Social Edge: ${vectorProfile.advantages}`;
+    const dtP4 = `Interpersonal Watch-Outs: ${vectorProfile.watchOuts}`;
+    const dtP5 = `Balanced Takeaway: ${vectorProfile.takeaway}`;
+
+    const detailedAnalysis = [dtP1, dtP2, dtP3, dtP4, dtP5].join("\n\n");
 
     return {
       testType,
@@ -1115,13 +1581,28 @@ Across the four thinking skills, your strongest area was ${strongestSkill}, show
       }))
       .sort((a, b) => a.diff - b.diff);
 
+    const HOUSE_ETHOS: Record<string, string> = {
+      Gryffindor:
+        "Gryffindor prizes nerve, moral courage, and stepping forward when it would be easier to stay quiet.",
+      Slytherin:
+        "Slytherin prizes ambition, resourcefulness, sharp strategy, and knowing how to turn pressure into leverage.",
+      Ravenclaw:
+        "Ravenclaw prizes curiosity, independent thought, originality, and seeing patterns others miss.",
+      Hufflepuff:
+        "Hufflepuff prizes fairness, steady loyalty, hard work, and showing up honestly for your people.",
+    };
+
     const strongestUserTrait = [...traits].sort((a, b) => b.score - a.score)[0];
+    const growthUserTrait = [...traits].sort((a, b) => a.score - b.score)[0];
+    const houseEthos = HOUSE_ETHOS[best.char.house] || HOUSE_ETHOS.Gryffindor;
 
-    const detailedAnalysis = `Your closest Harry Potter match is ${best.char.name} (${best.similarity}% match • ${best.char.house}).
+    const hpP1 = `Your top Wizarding World match is ${best.char.name} at ${best.similarity}% similarity, representing ${best.char.house}. ${houseEthos} ${topMatch.summary}`;
+    const hpP2 = `Why Your Traits Line Up: ${best.char.howYouMatch} Your highest personal score was ${strongestUserTrait.name} (${strongestUserTrait.score}%), and your profile aligned most closely with ${best.char.name} on ${closestTraits[0].name} (you: ${closestTraits[0].userScore}% vs. ${best.char.name}: ${closestTraits[0].charScore}%) and ${closestTraits[1].name} (you: ${closestTraits[1].userScore}% vs. ${best.char.name}: ${closestTraits[1].charScore}%).`;
+    const hpP3 = `Blind Spot & Growth Edge: ${best.char.watchOut} Paying attention to your lowest-scoring dimension—${growthUserTrait.name} (${growthUserTrait.score}%)—gives you a practical lever to stay balanced when your default instincts kick into overdrive.`;
+    const hpP4 = `Your Runner-Up Matches: Right behind ${best.char.name}, your #2 match is ${runnerUp1.name} (${runnerUp1.house}, ${runnerUp1.similarity}% match)—"${runnerUp1.tagline}"—and your #3 match is ${runnerUp2.name} (${runnerUp2.house}, ${runnerUp2.similarity}% match)—"${runnerUp2.tagline}"`;
+    const hpP5 = `WhatKind Wizarding Takeaway: Whether you are leading with ${strongestUserTrait.name} or channeling ${best.char.house} energy in everyday decisions, your ${best.char.name} blueprint shows exactly how you show up when stakes rise, rules bend, and loyalty is tested.`;
 
-${best.char.howYouMatch} Your strongest trait overall is ${strongestUserTrait.name} (${strongestUserTrait.score}%), and your scores lined up most closely with ${best.char.name} on ${closestTraits[0].name} (you: ${closestTraits[0].userScore}% vs. ${best.char.name}: ${closestTraits[0].charScore}%) and ${closestTraits[1].name} (you: ${closestTraits[1].userScore}% vs. ${best.char.name}: ${closestTraits[1].charScore}%).
-
-${best.char.watchOut} Your next closest matches were ${runnerUp1.name} (${runnerUp1.similarity}% match, ${runnerUp1.house}) and ${runnerUp2.name} (${runnerUp2.similarity}% match, ${runnerUp2.house}).`;
+    const detailedAnalysis = [hpP1, hpP2, hpP3, hpP4, hpP5].join("\n\n");
 
     return {
       testType,

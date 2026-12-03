@@ -113,58 +113,137 @@ export function WizardContainer({
 
   // Restore draft from sessionStorage (or open latest saved result if ?view=latest)
   useEffect(() => {
-    try {
-      const params = new URLSearchParams(window.location.search);
-      if (params.get("view") === "latest") {
-        const latest = loadLatestResult(campaignSlug);
-        if (latest) {
-          setPsychometricResult(latest.result);
-          setSubmissionReceipt({
-            referenceId: latest.referenceId,
-            consentedAt: latest.consentedAt,
-            tcChecksum: latest.tcChecksum,
-          });
-          setIsLoaded(true);
-          return;
-        }
-      }
+    let isCancelled = false;
 
-      const saved = sessionStorage.getItem(storageKey);
-      if (saved) {
-        const parsed = JSON.parse(saved) as {
-          answers?: Record<string, unknown>;
-          stepIndex?: number;
-          startedAtMs?: number;
-          stepEnterMs?: number;
-          stepDurationsMs?: Record<string, number>;
-        };
-        if (parsed && typeof parsed === "object") {
-          setAnswers(parsed.answers && typeof parsed.answers === "object" ? parsed.answers : {});
-          if (typeof parsed.stepIndex === "number" && parsed.stepIndex >= 0 && parsed.stepIndex < steps.length) {
-            setCurrentStepIndex(parsed.stepIndex);
-          } else {
-            setCurrentStepIndex(0);
+    const hydrate = async () => {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        if (params.get("view") === "latest") {
+          const latest = loadLatestResult(campaignSlug);
+          const hasEnrichedAnalysis =
+            typeof latest?.result?.detailedAnalysis === "string" &&
+            latest.result.detailedAnalysis.includes("\n\n");
+
+          if (latest && hasEnrichedAnalysis) {
+            if (!isCancelled) {
+              setPsychometricResult(latest.result);
+              setSubmissionReceipt({
+                referenceId: latest.referenceId,
+                consentedAt: latest.consentedAt,
+                tcChecksum: latest.tcChecksum,
+              });
+              setIsLoaded(true);
+            }
+            return;
           }
-          if (typeof parsed.startedAtMs === "number" && parsed.startedAtMs > 0) {
-            setStartedAtMs(parsed.startedAtMs);
+
+          try {
+            const storedProfile = loadStoredProfile();
+            const res = await fetch("/api/profile/latest", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(
+                storedProfile?.profileToken
+                  ? { profileToken: storedProfile.profileToken }
+                  : {}
+              ),
+            });
+            if (res.ok) {
+              const data = (await res.json()) as {
+                results?: Record<
+                  string,
+                  {
+                    result: PsychometricResult | null;
+                    referenceId: string;
+                    consentedAt: string;
+                    tcChecksum: string;
+                  }
+                >;
+              };
+              const remoteEntry = data?.results?.[campaignSlug];
+              if (remoteEntry && remoteEntry.referenceId) {
+                saveLatestResult(campaignSlug, {
+                  result: remoteEntry.result,
+                  referenceId: remoteEntry.referenceId,
+                  consentedAt: remoteEntry.consentedAt,
+                  tcChecksum: remoteEntry.tcChecksum,
+                });
+                if (!isCancelled) {
+                  setPsychometricResult(remoteEntry.result);
+                  setSubmissionReceipt({
+                    referenceId: remoteEntry.referenceId,
+                    consentedAt: remoteEntry.consentedAt,
+                    tcChecksum: remoteEntry.tcChecksum,
+                  });
+                  setIsLoaded(true);
+                }
+                return;
+              }
+            }
+          } catch {
+            // Fall back gracefully to cached legacy result or draft below
           }
-          setStepEnterMs(
-            typeof parsed.stepEnterMs === "number" && parsed.stepEnterMs > 0
-              ? parsed.stepEnterMs
-              : Date.now()
-          );
-          if (parsed.stepDurationsMs && typeof parsed.stepDurationsMs === "object") {
-            setStepDurationsMs(parsed.stepDurationsMs);
+
+          if (latest) {
+            if (!isCancelled) {
+              setPsychometricResult(latest.result);
+              setSubmissionReceipt({
+                referenceId: latest.referenceId,
+                consentedAt: latest.consentedAt,
+                tcChecksum: latest.tcChecksum,
+              });
+              setIsLoaded(true);
+            }
+            return;
           }
         }
+
+        const saved = sessionStorage.getItem(storageKey);
+        if (saved && !isCancelled) {
+          const parsed = JSON.parse(saved) as {
+            answers?: Record<string, unknown>;
+            stepIndex?: number;
+            startedAtMs?: number;
+            stepEnterMs?: number;
+            stepDurationsMs?: Record<string, number>;
+          };
+          if (parsed && typeof parsed === "object") {
+            setAnswers(parsed.answers && typeof parsed.answers === "object" ? parsed.answers : {});
+            if (typeof parsed.stepIndex === "number" && parsed.stepIndex >= 0 && parsed.stepIndex < steps.length) {
+              setCurrentStepIndex(parsed.stepIndex);
+            } else {
+              setCurrentStepIndex(0);
+            }
+            if (typeof parsed.startedAtMs === "number" && parsed.startedAtMs > 0) {
+              setStartedAtMs(parsed.startedAtMs);
+            }
+            setStepEnterMs(
+              typeof parsed.stepEnterMs === "number" && parsed.stepEnterMs > 0
+                ? parsed.stepEnterMs
+                : Date.now()
+            );
+            if (parsed.stepDurationsMs && typeof parsed.stepDurationsMs === "object") {
+              setStepDurationsMs(parsed.stepDurationsMs);
+            }
+          }
+        }
+      } catch (e) {
+        console.warn("Failed to load draft from sessionStorage:", e);
+        if (!isCancelled) {
+          setCurrentStepIndex(0);
+          setAnswers({});
+        }
+      } finally {
+        if (!isCancelled) {
+          setIsLoaded(true);
+        }
       }
-    } catch (e) {
-      console.warn("Failed to load draft from sessionStorage:", e);
-      setCurrentStepIndex(0);
-      setAnswers({});
-    } finally {
-      setIsLoaded(true);
-    }
+    };
+
+    void hydrate();
+    return () => {
+      isCancelled = true;
+    };
   }, [campaignSlug, storageKey, steps.length]);
 
   // Persist answers and silent pacing telemetry to sessionStorage whenever updated

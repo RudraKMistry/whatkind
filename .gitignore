@@ -37,3 +37,15 @@ yarn-error.log*
 # TypeScript
 *.tsbuildinfo
 next-env.d.ts
+
+# Local AI playbooks & demo artifacts (kept out of git repo)
+/AGENTS.md
+/Ar.md
+/Context.md
+/Design.md
+/Memory.md
+/Phase.md
+/Pr.md
+/Rules.md
+/ui-genius-demo.html
+/animate-demo.html

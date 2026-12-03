@@ -239,9 +239,31 @@ export function TraitReportScreen({
                 WhatKind of Pattern Is This? — Full Breakdown
               </h3>
             </div>
-            <p className="text-sm text-charcoal-800 leading-relaxed whitespace-pre-line font-sans">
-              {result.detailedAnalysis}
-            </p>
+            <div className="space-y-4">
+              {(() => {
+                const raw = (result.detailedAnalysis || "").trim();
+                if (!raw) return null;
+                const doubleSplit = raw
+                  .split(/\n\s*\n/)
+                  .map((p) => p.trim())
+                  .filter(Boolean);
+                const paragraphs =
+                  doubleSplit.length > 1
+                    ? doubleSplit
+                    : raw
+                        .split(/\n/)
+                        .map((p) => p.trim())
+                        .filter(Boolean);
+                return paragraphs.map((paragraph, idx) => (
+                  <p
+                    key={idx}
+                    className="text-sm text-charcoal-800 leading-relaxed font-sans"
+                  >
+                    {paragraph}
+                  </p>
+                ));
+              })()}
+            </div>
           </div>
         </div>
 

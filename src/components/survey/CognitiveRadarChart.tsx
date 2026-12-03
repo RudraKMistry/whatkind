@@ -135,10 +135,14 @@ export function CognitiveRadarChart({
   const formatDelta = (score: number) => {
     const delta = Math.round(score - 50);
     const sign = delta >= 0 ? `+${delta}%` : `${delta}%`;
+    const isPositive = delta >= 0;
     return {
       text: `${sign} vs. Average`,
-      isPositive: delta >= 0,
+      isPositive,
       value: delta,
+      badgeClass: isPositive
+        ? "text-emerald-700 bg-emerald-50 border-emerald-200"
+        : "text-amber-800 bg-amber-50 border-amber-200",
     };
   };
 
@@ -147,6 +151,13 @@ export function CognitiveRadarChart({
     gv: Math.round(domainAgg.Shapes),
     gq: Math.round(domainAgg.Numbers),
     gc: Math.round(domainAgg.Rules),
+  };
+
+  const domainDeltas = {
+    gf: formatDelta(domainScores.gf),
+    gv: formatDelta(domainScores.gv),
+    gq: formatDelta(domainScores.gq),
+    gc: formatDelta(domainScores.gc),
   };
 
   return (
@@ -405,8 +416,8 @@ export function CognitiveRadarChart({
             </div>
             <div className="flex items-center gap-2 font-mono">
               <span className="text-sm font-bold text-charcoal-900">{domainScores.gf}%</span>
-              <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
-                {formatDelta(domainScores.gf).text}
+              <span className={`text-[11px] font-bold border px-2 py-0.5 rounded-md ${domainDeltas.gf.badgeClass}`}>
+                {domainDeltas.gf.text}
               </span>
             </div>
           </div>
@@ -438,8 +449,8 @@ export function CognitiveRadarChart({
             </div>
             <div className="flex items-center gap-2 font-mono">
               <span className="text-sm font-bold text-charcoal-900">{domainScores.gv}%</span>
-              <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
-                {formatDelta(domainScores.gv).text}
+              <span className={`text-[11px] font-bold border px-2 py-0.5 rounded-md ${domainDeltas.gv.badgeClass}`}>
+                {domainDeltas.gv.text}
               </span>
             </div>
           </div>
@@ -470,8 +481,8 @@ export function CognitiveRadarChart({
             </div>
             <div className="flex items-center gap-2 font-mono">
               <span className="text-sm font-bold text-charcoal-900">{domainScores.gq}%</span>
-              <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
-                {formatDelta(domainScores.gq).text}
+              <span className={`text-[11px] font-bold border px-2 py-0.5 rounded-md ${domainDeltas.gq.badgeClass}`}>
+                {domainDeltas.gq.text}
               </span>
             </div>
           </div>
@@ -502,8 +513,8 @@ export function CognitiveRadarChart({
             </div>
             <div className="flex items-center gap-2 font-mono">
               <span className="text-sm font-bold text-charcoal-900">{domainScores.gc}%</span>
-              <span className="text-[11px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
-                {formatDelta(domainScores.gc).text}
+              <span className={`text-[11px] font-bold border px-2 py-0.5 rounded-md ${domainDeltas.gc.badgeClass}`}>
+                {domainDeltas.gc.text}
               </span>
             </div>
           </div>

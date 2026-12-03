@@ -4,6 +4,26 @@ import { PrismaClient } from "@prisma/client";
 
 console.log("=== RUNNING ADVANCED PSYCHOMETRIC & COGNITIVE SCORING VERIFICATION ===");
 
+function assertRichNarrative(res, label) {
+  assert(
+    typeof res?.detailedAnalysis === "string" && res.detailedAnalysis.length > 0,
+    `${label}: detailedAnalysis must be a non-empty string`
+  );
+  const paragraphs = res.detailedAnalysis
+    .split("\n\n")
+    .map((p) => p.trim())
+    .filter(Boolean);
+  assert(
+    paragraphs.length >= 4,
+    `${label}: expected >= 4 paragraphs in detailedAnalysis, got ${paragraphs.length}`
+  );
+  const wordCount = res.detailedAnalysis.trim().split(/\s+/).filter(Boolean).length;
+  assert(
+    wordCount >= 180,
+    `${label}: expected >= 180 words in detailedAnalysis, got ${wordCount}`
+  );
+}
+
 // ============================================================================
 // TEST 1: MBTI 16 Personalities 32-Item Assessment & Full 16-Type Matrix
 // ============================================================================
@@ -84,6 +104,7 @@ console.log("=== RUNNING ADVANCED PSYCHOMETRIC & COGNITIVE SCORING VERIFICATION 
     assert.strictEqual(res.primaryMetricValue, code, `Expected MBTI code ${code}, got ${res.primaryMetricValue}`);
     assert(res.archetypeTitle.includes(`(${code})`), `Archetype title must include (${code}): ${res.archetypeTitle}`);
     assert(res.archetypeSubtitle.includes("WhatKind"), `Result subtitle must include WhatKind pun for ${code}`);
+    assertRichNarrative(res, `MBTI ${code}`);
     testedTypes++;
   }
   assert.strictEqual(testedTypes, 16, "Must verify all 16 MBTI personality types");
@@ -292,6 +313,11 @@ console.log("=== RUNNING ADVANCED PSYCHOMETRIC & COGNITIVE SCORING VERIFICATION 
   assert.strictEqual(minRes.iqScore, 65, "0/36 must yield baseline IQ 65");
   assert(minRes.percentile <= 2);
 
+  assertRichNarrative(medRes, "Cognitive IQ Median");
+  assertRichNarrative(supRes, "Cognitive IQ Superior");
+  assertRichNarrative(maxRes, "Cognitive IQ Ceiling");
+  assertRichNarrative(minRes, "Cognitive IQ Low Bound");
+
   console.log(`✔ Calibrated 36-item IQ verified via calculatePsychometrics (Median: IQ ${medRes.iqScore} ± ${medRes.sem}, Superior: IQ ${supRes.iqScore} ± ${supRes.sem}, Ceiling: IQ ${maxRes.iqScore} ± ${maxRes.sem})`);
 }
 
@@ -352,6 +378,11 @@ console.log("=== RUNNING ADVANCED PSYCHOMETRIC & COGNITIVE SCORING VERIFICATION 
     const res = calculatePsychometrics(moralSchema, makeMoralAnswers(t.order, t.morality));
     assert.strictEqual(res.archetypeTitle, t.expectedTitle, `Expected "${t.expectedTitle}", got "${res.archetypeTitle}"`);
     assert(res.archetypeSubtitle.includes(t.subtitleKeyword), `Subtitle for "${t.expectedTitle}" must include "${t.subtitleKeyword}"`);
+    assert(
+      /^Order \d+% · Good \d+%$/.test(res.primaryMetricValue),
+      `Moral Alignment primaryMetricValue must match "Order X% · Good Y%" (got "${res.primaryMetricValue}")`
+    );
+    assertRichNarrative(res, `Moral Alignment ${t.expectedTitle}`);
   }
 
   // Threshold Boundary Verifications: <=40, 41-59, >=60
@@ -488,6 +519,7 @@ console.log("=== RUNNING ADVANCED PSYCHOMETRIC & COGNITIVE SCORING VERIFICATION 
     const res = calculatePsychometrics(dtSchema, makeDtAnswers(t.m, t.n, t.p));
     assert.strictEqual(res.archetypeTitle, t.expectedTitle, `Expected "${t.expectedTitle}", got "${res.archetypeTitle}"`);
     assert(res.archetypeSubtitle.length > 10, "Subtitle must be present");
+    assertRichNarrative(res, `Dark Triad ${t.expectedTitle}`);
   }
 
   // Exact Elevation Threshold Verification (Elevated >= 60%, Low <= 35%)
@@ -580,6 +612,7 @@ console.log("=== RUNNING ADVANCED PSYCHOMETRIC & COGNITIVE SCORING VERIFICATION 
     const mbtiFastRes = calculatePsychometrics(mbtiDb, mbtiFastAnswers);
     assert.strictEqual(mbtiFastRes.primaryMetricValue, "INTJ", "Fast-forward MBTI must yield INTJ");
     assert.strictEqual(mbtiFastRes.archetypeTitle, "The Architect (INTJ)", "Fast-forward MBTI must yield The Architect (INTJ)");
+    assertRichNarrative(mbtiFastRes, "DB MBTI fast-forward");
 
     // Moral Alignment fast-forward
     const moralFastAnswers = {};
@@ -591,6 +624,11 @@ console.log("=== RUNNING ADVANCED PSYCHOMETRIC & COGNITIVE SCORING VERIFICATION 
     }
     const moralFastRes = calculatePsychometrics(moralDb, moralFastAnswers);
     assert.strictEqual(moralFastRes.archetypeTitle, "Rule-Following & Kind (Lawful Good)", "Fast-forward Moral Alignment must yield Rule-Following & Kind (Lawful Good)");
+    assert(
+      /^Order \d+% · Good \d+%$/.test(moralFastRes.primaryMetricValue),
+      `DB Moral fast-forward primaryMetricValue must match "Order X% · Good Y%" (got "${moralFastRes.primaryMetricValue}")`
+    );
+    assertRichNarrative(moralFastRes, "DB Moral fast-forward");
 
     // Dark Triad fast-forward
     const dtFastAnswers = {};
@@ -603,6 +641,7 @@ console.log("=== RUNNING ADVANCED PSYCHOMETRIC & COGNITIVE SCORING VERIFICATION 
     }
     const dtFastRes = calculatePsychometrics(dtDb, dtFastAnswers);
     assert.strictEqual(dtFastRes.archetypeTitle, "The Balanced Realist", "Fast-forward Dark Triad must yield The Balanced Realist");
+    assertRichNarrative(dtFastRes, "DB Dark Triad fast-forward");
 
     // Cognitive IQ fast-forward (30/36 correct)
     const iqMissIndices = new Set([14, 23, 30, 32, 34, 35]);
@@ -622,6 +661,7 @@ console.log("=== RUNNING ADVANCED PSYCHOMETRIC & COGNITIVE SCORING VERIFICATION 
     const iqFastRes = calculatePsychometrics(iqDb, iqFastAnswers);
     assert(iqFastRes.iqScore >= 125 && iqFastRes.iqScore <= 128, `Fast-forward IQ must yield ~126 IQ (got ${iqFastRes.iqScore})`);
     assert.strictEqual(iqFastRes.archetypeTitle, "Sharp Pattern Builder");
+    assertRichNarrative(iqFastRes, "DB Cognitive IQ fast-forward");
 
     // 5. Harry Potter Character Match DB Schema & Fast-Forward
     const hpDb = slugMap.get("harry-potter-character");
@@ -679,6 +719,7 @@ console.log("=== RUNNING ADVANCED PSYCHOMETRIC & COGNITIVE SCORING VERIFICATION 
     assert(hpFastRes && hpFastRes.characterMatch, "Fast-forward Harry Potter must return characterMatch");
     assert.strictEqual(hpFastRes.characterMatch.topMatches.length, 3, "Must return Top 3 matches");
     assert.strictEqual(hpFastRes.characterMatch.topMatch.name, "Hermione Granger", "Calibrated fast-forward must resolve to Hermione Granger");
+    assertRichNarrative(hpFastRes, "DB Harry Potter fast-forward");
 
     // Verify Draco Malfoy (canon) is reachable on the real 36-question DB schema and Malfoid never appears
     const solveHpDbFor = (target) => {
@@ -804,6 +845,7 @@ console.log("=== RUNNING ADVANCED PSYCHOMETRIC & COGNITIVE SCORING VERIFICATION 
     const serialized = JSON.stringify(res).toLowerCase();
     assert(!serialized.includes("malfoid"), `${target.name} result must never mention malfoid`);
     assert(!serialized.includes("non-canon"), `${target.name} result must never mention non-canon`);
+    assertRichNarrative(res, `HP ${target.name}`);
   }
 
   console.log("✔ All 14 book-canon Harry Potter characters verified reachable & distinct (zero Malfoid)");
