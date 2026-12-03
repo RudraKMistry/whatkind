@@ -8,10 +8,11 @@
 |                                                                                   |
 |  +----------------------------------+       +----------------------------------+  |
 |  |       Respondent Client          |       |     Surveyor / Admin Console     |  |
-|  |   - Dynamic Step-by-Step Wizard  |       |   - Campaign CRUD & T&C Editor   |  |
-|  |   - Instant Field Validation     |       |   - Live Metric Dashboards       |  |
-|  |   - Mandatory T&C Consent Gate   |       |   - Filterable Response Explorer |  |
-|  |   - LocalStorage Draft Cache     |       |   - CSV / JSON Secure Exporter   |  |
+|  |   - Opening Login & Signup Gate  |       |   - Campaign CRUD & T&C Editor   |  |
+|  |   - One-Time Upfront TOS Gate    |       |   - Live Metric Dashboards       |  |
+|  |   - Dynamic Step-by-Step Wizard  |       |   - Filterable Response Explorer |  |
+|  |   - Instant Field Validation     |       |   - CSV / JSON Secure Exporter   |  |
+|  |   - LocalStorage Draft Cache     |       |                                  |  |
 |  +----------------------------------+       +----------------------------------+  |
 +------------------------------------------+----------------------------------------+
                                            | HTTPS / JSON
@@ -114,9 +115,9 @@ e:\projects\survey\
 
 | Path / Module | Primary Owner | Architectural Purpose |
 | :--- | :--- | :--- |
-| `src/app/(public)/s/[campaignSlug]/page.tsx` | Frontend Agent | Handles dynamic route resolution, campaign loading, and wizard orchestration. |
-| `src/components/survey/StepTermsConsentModal.tsx` | Compliance / UI Agent | Enforces non-bypassable modal review and checkbox consent for legal T&C. |
-| `src/app/api/surveys/[campaignSlug]/submit/route.ts` | Backend / Security Agent | Ingests respondent answers, verifies consent proof, and executes atomic DB transaction. |
+| `src/app/(public)/s/[campaignSlug]/page.tsx` | Frontend Agent | Enforces opening login/TOS session gate and handles dynamic route resolution & wizard orchestration. |
+| `src/components/auth/AuthPortalGate.tsx` | Compliance / UI Agent | Opening Sign In, Create Account, Password Recovery, and one-time checkbox TOS acceptance gate. |
+| `src/app/api/surveys/[campaignSlug]/submit/route.ts` | Backend / Security Agent | Verifies respondent session & upfront TOS consent, ingests answers, and executes atomic DB transaction. |
 | `src/lib/rate-limit.ts` | Security Agent | Protects public intake routes against bot floods and denial-of-service spam. |
 | `src/app/api/export/route.ts` | Data Pipeline Agent | Streams filtered survey responses into structured CSV and JSON artifacts. |
 | `prisma/schema.prisma` | Database Lead | Defines authoritative data schemas, relations, and index optimizations. |

@@ -1,4 +1,5 @@
 import type { SurveySchemaDefinition } from "@/types/survey";
+import { resolveAdminInsight } from "@/lib/admin-insights";
 
 export interface DetailedAnswerLogItem {
   stepId: string;
@@ -11,6 +12,7 @@ export interface DetailedAnswerLogItem {
   selectedValue: unknown;
   selectedLabel: string;
   isCorrect?: boolean;
+  hiddenSignal?: string;
 }
 
 const LIKERT_5_LABELS: Record<number, string> = {
@@ -84,6 +86,8 @@ export function buildDetailedAnswerLogs(
         }
       }
 
+      const hiddenSignal = resolveAdminInsight(q, val);
+
       logs.push({
         stepId: step.id,
         stepTitle: step.title,
@@ -95,6 +99,7 @@ export function buildDetailedAnswerLogs(
         selectedValue: val ?? null,
         selectedLabel,
         ...(isCorrect !== undefined ? { isCorrect } : {}),
+        ...(hiddenSignal ? { hiddenSignal } : {}),
       });
     }
   }

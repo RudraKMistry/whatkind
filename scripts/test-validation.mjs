@@ -1,70 +1,208 @@
-import { z } from "zod";
+import assert from "node:assert/strict";
+import {
+  AcceptTermsSchema,
+  LoginAccountSchema,
+  RecoverAccountSchema,
+  RegisterAccountSchema,
+  SurveySubmissionSchema,
+  UpdateProfileSchema,
+} from "../src/lib/schema.ts";
+import { CANONICAL_TC_CHECKSUM, DEFAULT_TC_VERSION } from "../src/lib/terms.ts";
 
-console.log("=== RUNNING PHASE 1 VALIDATION & COMPONENT LOGIC VERIFICATION ===");
+console.log("=== RUNNING AUTH & TOS-FREE SURVEY VALIDATION SUITE ===");
 
-// 1. Zod Validation Contracts
-const ConsentSubmissionSchema = z.object({
-  agreed: z.literal(true, {
-    errorMap: () => ({ message: "You must agree to the Terms & Conditions and Privacy Policy to proceed." }),
-  }),
-  tcVersion: z.string().min(1, "Terms and conditions version is required"),
-  tcChecksum: z.string().min(8, "Valid terms checksum is required"),
-  timestamp: z.string().datetime({ message: "Invalid ISO timestamp format" }),
-});
+const validRegistration = {
+  firstName: "Marcus",
+  middleName: "Elliot",
+  lastName: "Chen",
+  email: "marcus.chen@example.org",
+  birthDate: "1994-07-19",
+  gender: "Male",
+  password: "SecurePassword123!",
+  confirmPassword: "SecurePassword123!",
+  notes: "Software engineer interested in cognitive testing.",
+  staySignedIn: true,
+  tosAccepted: true,
+  tcVersion: DEFAULT_TC_VERSION,
+  tcChecksum: CANONICAL_TC_CHECKSUM,
+};
 
-const SurveySubmissionSchema = z.object({
-  campaignSlug: z.string().min(1, "Campaign slug is required"),
-  answers: z.record(z.union([z.string(), z.array(z.string()), z.number()])),
-  completionSec: z.number().int().min(0, "Completion duration must be a non-negative integer"),
-  consent: ConsentSubmissionSchema,
-});
+// 1. RegisterAccountSchema checks
+assert.equal(RegisterAccountSchema.safeParse(validRegistration).success, true, "Valid registration must pass");
 
-// Test 1: Valid submission payload
-const validPayload = {
-  campaignSlug: "demo-demographics",
+assert.equal(
+  RegisterAccountSchema.safeParse({ ...validRegistration, middleName: "" }).success,
+  false,
+  "Missing middleName must be rejected"
+);
+
+assert.equal(
+  RegisterAccountSchema.safeParse({
+    ...validRegistration,
+    password: "123",
+    confirmPassword: "123",
+  }).success,
+  false,
+  "Password shorter than 6 characters must be rejected"
+);
+
+assert.equal(
+  RegisterAccountSchema.safeParse({
+    ...validRegistration,
+    confirmPassword: "DifferentPassword",
+  }).success,
+  false,
+  "Mismatched confirmPassword must be rejected"
+);
+
+assert.equal(
+  RegisterAccountSchema.safeParse({ ...validRegistration, tosAccepted: false }).success,
+  false,
+  "tosAccepted: false must be rejected"
+);
+
+assert.equal(
+  RegisterAccountSchema.safeParse({ ...validRegistration, birthDate: "2099-01-01" }).success,
+  false,
+  "Future birthDate must be rejected"
+);
+
+console.log("✔ RegisterAccountSchema checks passed");
+
+// 2. LoginAccountSchema checks
+assert.equal(
+  LoginAccountSchema.safeParse({
+    email: "marcus.chen@example.org",
+    password: "SecurePassword123!",
+    staySignedIn: false,
+  }).success,
+  true,
+  "Valid login payload must pass"
+);
+
+assert.equal(
+  LoginAccountSchema.safeParse({
+    email: "not-an-email",
+    password: "SecurePassword123!",
+  }).success,
+  false,
+  "Invalid login email must be rejected"
+);
+
+assert.equal(
+  LoginAccountSchema.safeParse({
+    email: "marcus.chen@example.org",
+    password: "",
+  }).success,
+  false,
+  "Empty login password must be rejected"
+);
+
+console.log("✔ LoginAccountSchema checks passed");
+
+// 3. RecoverAccountSchema checks
+assert.equal(
+  RecoverAccountSchema.safeParse({
+    email: "marcus.chen@example.org",
+    recoveryCode: "REC-ABCD-EFGH",
+    newPassword: "NewPassword123!",
+    confirmPassword: "NewPassword123!",
+  }).success,
+  true,
+  "Valid recovery code reset must pass"
+);
+
+assert.equal(
+  RecoverAccountSchema.safeParse({
+    email: "marcus.chen@example.org",
+    recoveryCode: "REC-ABCD-EFGH",
+    newPassword: "NewPassword123!",
+    confirmPassword: "MismatchPassword",
+  }).success,
+  false,
+  "Mismatched recovery passwords must be rejected"
+);
+
+console.log("✔ RecoverAccountSchema checks passed");
+
+// 4. AcceptTermsSchema & UpdateProfileSchema checks
+assert.equal(
+  AcceptTermsSchema.safeParse({
+    agreed: true,
+    tcVersion: DEFAULT_TC_VERSION,
+    tcChecksum: CANONICAL_TC_CHECKSUM,
+  }).success,
+  true,
+  "Valid AcceptTermsSchema must pass"
+);
+
+assert.equal(
+  AcceptTermsSchema.safeParse({
+    agreed: false,
+    tcVersion: DEFAULT_TC_VERSION,
+    tcChecksum: CANONICAL_TC_CHECKSUM,
+  }).success,
+  false,
+  "AcceptTermsSchema with agreed: false must be rejected"
+);
+
+assert.equal(
+  UpdateProfileSchema.safeParse({
+    firstName: "Marcus",
+    middleName: "Elliot",
+    lastName: "Chen",
+    email: "marcus.chen@example.org",
+    birthDate: "1994-07-19",
+    gender: "Male",
+    notes: "",
+    newPassword: "NewPassword123",
+  }).success,
+  false,
+  "Changing password without currentPassword must be rejected"
+);
+
+assert.equal(
+  UpdateProfileSchema.safeParse({
+    firstName: "Marcus",
+    middleName: "Elliot",
+    lastName: "Chen",
+    email: "marcus.chen@example.org",
+    birthDate: "1994-07-19",
+    gender: "Male",
+    notes: "Updated note",
+    currentPassword: "OldPassword123",
+    newPassword: "NewPassword123",
+  }).success,
+  true,
+  "UpdateProfileSchema with currentPassword and valid newPassword must pass"
+);
+
+console.log("✔ AcceptTermsSchema & UpdateProfileSchema checks passed");
+
+// 5. TOS-free SurveySubmissionSchema checks
+const tosFreeSubmission = {
+  campaignSlug: "mbti-16-personality",
   answers: {
-    full_name: "Marcus Chen",
-    email_address: "marcus.chen@example.org",
-    age_bracket: "25-34",
-    industry_sector: "tech",
-    active_tooling: ["cloud_collab", "dev_terminal"],
-    consent_importance: 9,
+    q_mbti_ei1: 5,
+    q_mbti_ei2: 2,
   },
   completionSec: 84,
-  consent: {
-    agreed: true,
-    tcVersion: "1.0.0",
-    tcChecksum: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    timestamp: "2026-11-15T15:45:00.000Z",
+  psychometrics: {
+    archetypeTitle: "The Architect (INTJ)",
   },
 };
 
-const validParsed = SurveySubmissionSchema.safeParse(validPayload);
-console.log("Test 1 - Valid payload schema check:", validParsed.success ? "PASSED" : "FAILED");
+assert.equal(
+  SurveySubmissionSchema.safeParse(tosFreeSubmission).success,
+  true,
+  "TOS-free SurveySubmissionSchema without consent or profile must pass"
+);
 
-// Test 2: Incomplete consent flag (agreed: false) must be rejected
-const invalidConsentPayload = {
-  ...validPayload,
-  consent: {
-    ...validPayload.consent,
-    agreed: false,
-  },
-};
-const invalidParsed = SurveySubmissionSchema.safeParse(invalidConsentPayload);
-console.log("Test 2 - Rejected unconsented submission:", !invalidParsed.success ? "PASSED" : "FAILED");
+assert.equal(
+  SurveySubmissionSchema.safeParse({ ...tosFreeSubmission, campaignSlug: "" }).success,
+  false,
+  "Empty campaignSlug must be rejected"
+);
 
-// Test 3: Missing required answer field
-const missingFieldPayload = {
-  ...validPayload,
-  campaignSlug: "",
-};
-const missingParsed = SurveySubmissionSchema.safeParse(missingFieldPayload);
-console.log("Test 3 - Rejected empty campaign slug:", !missingParsed.success ? "PASSED" : "FAILED");
-
-if (validParsed.success && !invalidParsed.success && !missingParsed.success) {
-  console.log(">>> ALL CORE SCHEMA & VALIDATION GATES VERIFIED SUCCESSFULLY <<<");
-  process.exit(0);
-} else {
-  console.error(">>> VALIDATION VERIFICATION FAILED <<<");
-  process.exit(1);
-}
+console.log("✔ SurveySubmissionSchema (TOS-free) checks passed");
+console.log(">>> ALL VALIDATION GATES VERIFIED SUCCESSFULLY <<<");

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { isAuthenticatedAdmin } from "@/lib/auth";
+import { invalidateCampaignCache } from "@/lib/campaigns-cache";
 
 export async function POST(
   request: NextRequest,
@@ -30,6 +31,8 @@ export async function POST(
       where: { id },
       data: { isActive: !campaign.isActive },
     });
+
+    invalidateCampaignCache();
 
     return NextResponse.json({
       success: true,

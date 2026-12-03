@@ -1,11 +1,13 @@
 import Link from "next/link";
-import { db } from "@/lib/db";
+import { redirect } from "next/navigation";
+import { getCachedCampaignBySlug } from "@/lib/campaigns-cache";
 import { WizardContainer } from "@/components/survey/WizardContainer";
 import { ProfileHeaderButton } from "@/components/profile/ProfileHeaderButton";
 import { SurveySchemaDefinition } from "@/types/survey";
-import { computeTermsChecksum } from "@/lib/terms-server";
 import { DEMO_SURVEY_SCHEMA } from "@/lib/mock-survey";
-import { ArrowLeft, AlertCircle, Archive, ArrowRight, ShieldCheck, Compass } from "lucide-react";
+import { getAuthenticatedRespondent, serializeClientProfile } from "@/lib/respondent-auth";
+import { DEFAULT_TC_VERSION } from "@/lib/terms";
+import { ArrowLeft, AlertCircle, Archive, Compass } from "lucide-react";
 
 interface SurveyPageProps {
   params: {
@@ -18,14 +20,20 @@ export const dynamic = "force-dynamic";
 export default async function SurveyPage({ params }: SurveyPageProps) {
   const { campaignSlug } = params;
 
+  // Enforce opening login + current Terms & Conditions gate before accessing any quiz
+  const authUser = await getAuthenticatedRespondent();
+  if (!authUser || !authUser.tosAccepted || authUser.tosVersion !== DEFAULT_TC_VERSION) {
+    redirect(`/login?next=/s/${encodeURIComponent(campaignSlug)}`);
+  }
+
+  const clientProfile = serializeClientProfile(authUser);
+
   // Resolve slug alias (e.g. legacy demo-demographics resolves to demographics-2026)
   const resolvedSlug =
     campaignSlug === "demo-demographics" ? "demographics-2026" : campaignSlug;
 
-  // 1. Resolve Campaign Record from Persistent Storage
-  const campaign = await db.campaign.findUnique({
-    where: { slug: resolvedSlug },
-  });
+  // 1. Resolve Campaign Record from Cached Storage
+  const campaign = await getCachedCampaignBySlug(resolvedSlug);
 
   // 2. Boundary: Campaign Not Found (404 Screen)
   if (!campaign) {
@@ -111,15 +119,15 @@ export default async function SurveyPage({ params }: SurveyPageProps) {
     } else {
       schema = DEMO_SURVEY_SCHEMA;
     }
-  } catch (err) {
+  } catch {
     console.warn("Schema parse fallback to demo schema for campaign", campaign.slug);
     schema = DEMO_SURVEY_SCHEMA;
   }
 
   return (
-    <div className="min-h-screen bg-canvas py-10 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-canvas py-8 sm:py-10 px-4 sm:px-6 lg:px-8">
       {/* Top Navigation & Status Bar */}
-      <header className="max-w-2xl mx-auto mb-8 flex items-center justify-between">
+      <header className="max-w-2xl mx-auto mb-8 flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/"
           className="inline-flex items-center gap-1.5 text-xs font-medium text-charcoal-700 hover:text-charcoal-900 transition-colors"
@@ -127,8 +135,8 @@ export default async function SurveyPage({ params }: SurveyPageProps) {
           <ArrowLeft className="h-3.5 w-3.5" />
           Back to Home
         </Link>
-        <div className="flex items-center gap-2 text-xs font-mono text-charcoal-500">
-          <ProfileHeaderButton />
+        <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-charcoal-500">
+          <ProfileHeaderButton initialProfile={clientProfile} />
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-canvas-subtle border border-border">
             <span className="h-1.5 w-1.5 rounded-full bg-success animate-pulse" />
             Open Now
@@ -140,9 +148,7 @@ export default async function SurveyPage({ params }: SurveyPageProps) {
       <WizardContainer
         campaignSlug={resolvedSlug}
         schema={schema}
-        tcVersion={campaign.tcVersion}
-        tcContent={campaign.tcContent}
-        tcChecksum={computeTermsChecksum(campaign.tcContent)}
+        initialProfile={clientProfile}
       />
     </div>
   );

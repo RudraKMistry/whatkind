@@ -1,0 +1,209 @@
+/* ==========================================================================
+   Theme 01: Warm Linen Atelier + Motion 03: Aperture Diaphragm Reveal
+   Strictly scoped to .atelier-admin inside /admin/* routes.
+   ========================================================================== */
+
+.atelier-admin {
+  color-scheme: light;
+  --atelier-bg: #F5F1E8;
+  --atelier-surface: #EBE4D6;
+  --atelier-card: #FAF7F2;
+  --atelier-ink: #201E1B;
+  --atelier-muted: #595247;
+  --atelier-accent: #8C4A32;
+  --atelier-accent-hover: #753C27;
+  --atelier-accent-ink: #FAF7F2;
+  --atelier-ok: #3D5A45;
+  --atelier-warn: #945814;
+  --atelier-alert: #B33F32;
+  --atelier-rule: #D8D0C1;
+
+  --atelier-font-display: Georgia, "Times New Roman", serif;
+  --atelier-font-prose: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --atelier-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  background-color: var(--atelier-bg);
+  color: var(--atelier-ink);
+  font-family: var(--atelier-font-prose);
+  line-height: 1.6;
+  min-height: 100vh;
+}
+
+/* Typography primitives */
+.atelier-admin .atelier-display {
+  font-family: var(--atelier-font-display);
+  letter-spacing: -0.015em;
+  color: var(--atelier-ink);
+}
+
+.atelier-admin .atelier-prose {
+  max-width: 62ch;
+  font-family: var(--atelier-font-prose);
+  line-height: 1.65;
+  color: var(--atelier-ink);
+}
+
+.atelier-admin .atelier-mono {
+  font-family: var(--atelier-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Structural surfaces & hairline rules (zero glassmorphism/neon) */
+.atelier-admin .atelier-shelf {
+  background-color: var(--atelier-surface);
+  border-color: var(--atelier-rule);
+}
+
+.atelier-admin .atelier-card {
+  background-color: var(--atelier-card);
+  border: 1px solid var(--atelier-rule);
+  border-radius: 4px;
+}
+
+.atelier-admin .atelier-rule {
+  border-color: var(--atelier-rule);
+}
+
+.atelier-admin .atelier-divider {
+  height: 1px;
+  background-color: var(--atelier-rule);
+  border: 0;
+}
+
+/* Semantic status badges */
+.atelier-admin .atelier-badge-ok {
+  color: var(--atelier-ok);
+  border: 1px solid color-mix(in srgb, var(--atelier-ok) 30%, transparent);
+  background-color: color-mix(in srgb, var(--atelier-ok) 8%, transparent);
+}
+
+.atelier-admin .atelier-badge-warn {
+  color: var(--atelier-warn);
+  border: 1px solid color-mix(in srgb, var(--atelier-warn) 32%, transparent);
+  background-color: color-mix(in srgb, var(--atelier-warn) 8%, transparent);
+}
+
+.atelier-admin .atelier-badge-alert {
+  color: var(--atelier-alert);
+  border: 1px solid color-mix(in srgb, var(--atelier-alert) 30%, transparent);
+  background-color: color-mix(in srgb, var(--atelier-alert) 8%, transparent);
+}
+
+/* Focus & selection */
+.atelier-admin ::selection {
+  background-color: color-mix(in srgb, var(--atelier-accent) 18%, transparent);
+  color: var(--atelier-ink);
+}
+
+.atelier-admin :focus-visible {
+  outline: 2px solid var(--atelier-accent);
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
+   Motion 03: Aperture Diaphragm Reveal (GPU-only transform + opacity)
+   ========================================================================== */
+
+@keyframes aperture-focal-pull {
+  0% {
+    opacity: 0;
+    transform: scale(0.965);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes aperture-iris-settle {
+  0% {
+    opacity: 0.72;
+    transform: rotate(28deg) scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: rotate(0deg) scale(1);
+  }
+}
+
+.atelier-admin .aperture-reveal {
+  animation: aperture-focal-pull 400ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+.atelier-admin .aperture-iris-blades {
+  transform-origin: 250px 250px;
+  animation: aperture-iris-settle 560ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+.atelier-admin .atelier-nav-link {
+  position: relative;
+  transition: color 180ms cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+.atelier-admin .atelier-nav-indicator {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background-color: var(--atelier-accent);
+  transform-origin: left center;
+  transition: transform 240ms cubic-bezier(0.2, 0.9, 0.3, 1), opacity 180ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .atelier-admin *,
+  .atelier-admin *::before,
+  .atelier-admin *::after {
+    animation: none !important;
+    transition-duration: 120ms !important;
+    transition-property: opacity !important;
+  }
+
+  .atelier-admin .aperture-reveal,
+  .atelier-admin .aperture-iris-blades,
+  .atelier-admin .aperture-magnetic {
+    transform: none !important;
+    opacity: 1 !important;
+  }
+}
+
+/* ==========================================================================
+   Print Dossier Stylesheet
+   ========================================================================== */
+
+@media print {
+  .atelier-admin {
+    background-color: #FFFFFF !important;
+    color: #000000 !important;
+    min-height: auto !important;
+  }
+
+  .atelier-admin header,
+  .atelier-admin nav,
+  .atelier-admin .atelier-no-print {
+    display: none !important;
+  }
+
+  .atelier-admin main {
+    max-width: 100% !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .atelier-admin .atelier-card,
+  .atelier-admin .atelier-shelf {
+    background-color: #FFFFFF !important;
+    border-color: #CCCCCC !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+
+  .atelier-admin .aperture-reveal {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

@@ -103,7 +103,7 @@ export interface SurveySchemaDefinition {
   title: string;
   description: string;
   category?: TestCategory;
-  testType?: "big_five" | "cognitive_iq" | "moral_alignment" | "dark_triad" | "harry_potter" | "standard_survey";
+  testType?: "mbti_16" | "big_five" | "cognitive_iq" | "moral_alignment" | "dark_triad" | "harry_potter" | "standard_survey";
   estimatedMinutes?: number;
   steps: SurveyStep[];
 }

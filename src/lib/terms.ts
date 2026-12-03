@@ -1,9 +1,9 @@
-export const DEFAULT_TC_VERSION = "2.0.0";
+export const DEFAULT_TC_VERSION = "2.1.0";
 
 export const DEFAULT_TERMS_AND_CONDITIONS = `
 # MASTER TERMS OF USE, DATA PROCESSING DISCLOSURE, AND PRIVACY POLICY
-**Effective Date:** November 25, 2026
-**Document Version:** 2.0.0
+**Effective Date:** November 26, 2026
+**Document Version:** 2.1.0
 **Instrument Classification:** Binding Electronic Participation Agreement & Informed Consent Disclosure
 
 ---
@@ -55,19 +55,19 @@ PLEASE READ THIS MASTER TERMS OF USE, DATA PROCESSING DISCLOSURE, AND PRIVACY PO
 
 ---
 
-## ARTICLE 5. RESPONDENT PROFILE AND IDENTITY COLLECTION
-5.1 **Mandatory Identity Intake.** Prior to submitting an Assessment, the Platform requires You to establish or confirm a Respondent Profile. The Respondent Profile captures and persists the following categories of identity and demographic information:
-- **(a) Full Legal or Preferred Name:** Used to identify Your submission record within the administrative console and associate multiple Campaign completions with a single Respondent Profile.
-- **(b) Electronic Mail Address:** Used as a primary contact identifier, administrative lookup key, and channel for responding to verified data rights or deletion inquiries.
-- **(c) Date of Birth:** Collected to establish age eligibility, demographic cohort classification, and longitudinal research context.
-- **(d) Gender Designation:** Collected as a standard demographic attribute for aggregated cohort analysis and administrative reporting.
-- **(e) Optional Contextual Notes:** Any supplementary biographical, occupational, or contextual remarks that You voluntarily choose to enter into the optional notes field.
+## ARTICLE 5. RESPONDENT ACCOUNT, IDENTITY COLLECTION, AND UPFRONT CONSENT
+5.1 **Mandatory Identity and Account Credentials.** Prior to participating in or submitting any Assessment, the Platform requires You to register and authenticate a Respondent Account (\`RespondentProfile\`). Your account captures and persists the following mandatory and optional information:
+- **(a) Mandatory First, Middle, and Last Name:** Collected separately as \`firstName\`, \`middleName\`, and \`lastName\` (and combined into Your full name) to uniquely identify Your submission record within the administrative console and associate multiple Campaign completions with Your account.
+- **(b) Mandatory Electronic Mail Address:** A unique email address (\`email\`) used as Your primary sign-in identifier, administrative lookup key, account recovery anchor, and channel for verified data rights or deletion inquiries.
+- **(c) Password and Account Recovery Credentials:** A personal account password and a one-time backup recovery code (\`REC-XXXX-XXXX\`), each stored exclusively in irreversible salted cryptographic hash form (\`passwordHash\`, \`recoveryCodeHash\`) so plaintext secrets are never exposed.
+- **(d) Date of Birth and Gender Designation:** Mandatory demographic attributes collected to establish age eligibility, demographic cohort classification, and aggregated administrative reporting.
+- **(e) Optional Extra Details:** Any supplementary biographical, occupational, or contextual notes that You voluntarily choose to enter into the optional extra details (\`notes\`) field.
 
-5.2 **Persistent Profile Token.** When You create or update a Respondent Profile, the Platform generates and assigns a unique client-side and server-persisted profile token (\`profileToken\`). This token enables seamless association between Your Respondent Profile and any subsequent Assessments You complete on the Platform, without requiring You to re-enter identical identity fields on every Campaign.
+5.2 **One-Time Upfront Terms Acceptance & Authenticated Session.** You review and affirmatively accept these Terms & Conditions once upfront during account creation or sign-in (and only again if a newer Terms version is published). Your signed-in HttpOnly session cookie carries Your verified identity and consent state across all Assessments on the Platform without displaying repetitive per-quiz consent popups.
 
-5.3 **Write-Only Public Profile Privacy.** To protect Your Personal Data from unauthorized enumeration or third-party scraping, public profile endpoints operate on a strict write-only basis. Other respondents cannot query, browse, or retrieve Your Respondent Profile, email address, birth date, or notes. Access to full Respondent Profiles is restricted exclusively to authenticated Administrators operating within the secured administrative console.
+5.3 **Persistent Profile Token & Private Account Access.** Each Respondent Account is bound to a server-managed \`profileToken\` and authenticated HttpOnly session. Public endpoints never allow browsing or enumeration of other participants' accounts, emails, birth dates, or notes. Access to full Respondent Profiles and submission logs is restricted strictly to the authenticated account owner (for their own profile and latest results) and authorized Administrators within the secured administrative console.
 
-5.4 **Accuracy and Updates.** You may update Your Respondent Profile details prior to submitting an Assessment. Updating Your profile updates the canonical Respondent Profile record linked to Your \`profileToken\`, and subsequent exports or administrative views will reflect the updated profile metadata.
+5.4 **Accuracy and Profile Updates.** You may update Your profile details (First, Middle, and Last Name, Email, Date of Birth, Gender, optional extra details, or account password) while signed in. Updating Your account updates Your canonical \`RespondentProfile\` record, and subsequent administrative views or exports will reflect the updated metadata.
 
 ---
 
@@ -86,16 +86,16 @@ PLEASE READ THIS MASTER TERMS OF USE, DATA PROCESSING DISCLOSURE, AND PRIVACY PO
 ---
 
 ## ARTICLE 7. CRYPTOGRAPHIC CONSENT AUDIT AND VERIFICATION
-7.1 **Immutable Audit Trail.** To maintain verifiable, tamper-evident proof that Your participation and data disclosure were knowingly and affirmatively consented to, the Platform executes an atomic database transaction upon submission that records a dedicated \`ConsentLog\` entry alongside Your \`Response\` record.
+7.1 **Upfront Consent Capture & Immutable Submission Audit Trail.** Your affirmative acceptance of these Terms is captured upfront at account creation or sign-in on Your \`RespondentProfile\` (\`tosAccepted\`, \`tosVersion\`, \`tosChecksum\`, \`tosIpHash\`, \`tosUserAgent\`, \`tosAgreedAt\`). Thereafter, upon each Assessment submission—without requiring a repetitive per-quiz popup—the Platform executes an atomic database transaction that verifies Your active upfront consent and records a dedicated \`ConsentLog\` entry alongside Your \`Response\` record.
 
-7.2 **Elements of the Consent Audit Record.** Each Consent Audit Record captures and permanently stores:
-- **(a) Cryptographic Document Checksum (\`SHA-256\`):** A 64-character hexadecimal SHA-256 hash computed over the exact canonical text of these Terms presented to You at the time of submission. Any alteration of even a single character in the Terms alters the resulting checksum, guaranteeing that the exact text You accepted can be cryptographically proven.
-- **(b) Document Version Identifier:** The semantic version number of this Agreement (\`tcVersion\`) active for the Campaign at the moment of submission.
-- **(c) One-Way Hashed Network Address (\`ipHash\`):** A salted or one-way cryptographic hash derived from the network IP address from which Your submission originated, stored solely for anti-abuse rate limiting, duplicate/spam mitigation, and legal non-repudiation without retaining raw plaintext IP logs in the consent table.
-- **(d) Browser User-Agent String:** Technical metadata identifying the browser and operating environment used to execute the electronic consent action.
-- **(e) Coordinated Universal Time (UTC) Timestamp:** The exact server-recorded UTC date and time at which Your affirmative consent and submission were committed.
+7.2 **Elements of the Consent Audit Record.** Each upfront consent record and per-submission \`ConsentLog\` audit entry captures and stores:
+- **(a) Cryptographic Document Checksum (\`SHA-256\`):** A 64-character hexadecimal SHA-256 hash computed over the exact canonical text of these Terms presented to You at the time of upfront acceptance and verified against the Campaign's active Terms at submission.
+- **(b) Document Version Identifier:** The semantic version number of this Agreement (\`tcVersion\`) accepted on Your account and active for the Campaign at the moment of submission.
+- **(c) One-Way Hashed Network Address (\`ipHash\`):** A one-way SHA-256 cryptographic hash derived from the network IP address from which Your consent or submission originated, stored for anti-abuse rate limiting, duplicate/spam mitigation, and legal non-repudiation without retaining raw plaintext IP logs.
+- **(d) Browser User-Agent String:** Technical metadata identifying the browser and operating environment used to execute the electronic consent and submission actions.
+- **(e) Coordinated Universal Time (UTC) Timestamp:** The exact server-recorded UTC date and time at which Your affirmative upfront consent was recorded and verified.
 
-7.3 **Server-Side Checksum Enforcement.** Prior to persisting any submission, the Platform's server-side submission endpoint independently recomputes the SHA-256 checksum of the Campaign's active Terms and verifies that the checksum submitted by Your browser matches the authoritative server checksum. Submissions with mismatched, missing, or unverified checksums are automatically rejected.
+7.3 **Server-Side Verification Enforcement.** During account registration, Terms acceptance updates, and Assessment submissions, the Platform's server-side endpoints independently recompute and verify the canonical SHA-256 checksum and active Terms version. Submissions from unauthenticated sessions or accounts lacking verified acceptance of the current Terms version are automatically rejected.
 
 ---
 
@@ -237,11 +237,11 @@ PLEASE READ THIS MASTER TERMS OF USE, DATA PROCESSING DISCLOSURE, AND PRIVACY PO
 
 ---
 
-**FINAL ACKNOWLEDGMENT:** BY CHECKING THE CONSENT BOX AND CLICKING "AGREE & SEE MY RESULTS," YOU CONFIRM THAT YOU ARE AT LEAST 18 YEARS OF AGE, HAVE READ ALL TWENTY (20) ARTICLES OF THIS AGREEMENT, AND FREELY CONSENT TO THE COLLECTION, FULL QUESTION-BY-QUESTION LOGGING, CRYPTOGRAPHIC CONSENT AUDITING, AND SCORING OF YOUR PROFILE AND RESPONSES AS SET FORTH ABOVE.
+**FINAL ACKNOWLEDGMENT:** BY CHECKING THE CONSENT BOX AND CREATING OR SIGNING IN TO YOUR RESPONDENT ACCOUNT, YOU CONFIRM THAT YOU ARE AT LEAST 18 YEARS OF AGE, HAVE READ ALL TWENTY (20) ARTICLES OF THIS AGREEMENT, AND FREELY CONSENT TO THE COLLECTION OF YOUR MANDATORY FIRST, MIDDLE, AND LAST NAME, EMAIL ADDRESS, SECURE PASSWORD AND RECOVERY CREDENTIALS, OPTIONAL EXTRA DETAILS, FULL QUESTION-BY-QUESTION LOGGING, AND CRYPTOGRAPHIC CONSENT AUDITING ACROSS ASSESSMENTS TAKEN UNDER THIS VERSION (WITHOUT REPEATED PER-QUIZ CONSENT POPUPS) AS SET FORTH ABOVE.
 `.trim();
 
 /**
  * Precomputed canonical SHA-256 checksum for the default terms and conditions.
  * Client-safe with zero Node.js 'crypto' dependencies.
  */
-export const CANONICAL_TC_CHECKSUM = "325883ac3bb7f9346e3393f1b3f7fb64391de77e13228d1c297dfa8bd391284a";
+export const CANONICAL_TC_CHECKSUM = "40abe2193c41226de1fc5b2b55ecf3006f19fb4d176fbb0b8f2b3a67cb4faf38";

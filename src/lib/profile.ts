@@ -1,10 +1,17 @@
 export interface UserProfile {
+  id?: string;
   profileToken: string;
+  firstName: string;
+  middleName: string;
+  lastName: string;
   fullName: string;
   email: string;
   birthDate: string;
   gender: string;
   notes: string;
+  tosAccepted: boolean;
+  tosVersion: string;
+  tosAgreedAt?: string;
 }
 
 export const PROFILE_STORAGE_KEY = "survey_respondent_profile_v1";
@@ -25,20 +32,25 @@ export function generateProfileToken(): string {
   return "prof_" + Math.random().toString(36).slice(2) + Date.now().toString(36);
 }
 
-/** Check whether all required identity fields are filled in. */
+/** Check whether all required identity fields and upfront Terms acceptance are satisfied. */
 export function isProfileComplete(profile: Partial<UserProfile> | null | undefined): profile is UserProfile {
   if (!profile) return false;
   return (
     typeof profile.profileToken === "string" &&
     profile.profileToken.trim().length >= 8 &&
-    typeof profile.fullName === "string" &&
-    profile.fullName.trim().length >= 2 &&
+    typeof profile.firstName === "string" &&
+    profile.firstName.trim().length >= 1 &&
+    typeof profile.middleName === "string" &&
+    profile.middleName.trim().length >= 1 &&
+    typeof profile.lastName === "string" &&
+    profile.lastName.trim().length >= 1 &&
     typeof profile.email === "string" &&
     /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(profile.email.trim()) &&
     typeof profile.birthDate === "string" &&
     /^\d{4}-\d{2}-\d{2}$/.test(profile.birthDate.trim()) &&
     typeof profile.gender === "string" &&
-    profile.gender.trim().length >= 1
+    profile.gender.trim().length >= 1 &&
+    profile.tosAccepted === true
   );
 }
 
@@ -52,13 +64,27 @@ export function loadStoredProfile(): UserProfile | null {
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     if (parsed && typeof parsed === "object") {
+      const firstName = typeof parsed.firstName === "string" ? parsed.firstName : "";
+      const middleName = typeof parsed.middleName === "string" ? parsed.middleName : "";
+      const lastName = typeof parsed.lastName === "string" ? parsed.lastName : "";
+      const computedFullName = [firstName, middleName, lastName].filter(Boolean).join(" ").trim();
       return {
+        id: typeof parsed.id === "string" ? parsed.id : undefined,
         profileToken: typeof parsed.profileToken === "string" ? parsed.profileToken : generateProfileToken(),
-        fullName: typeof parsed.fullName === "string" ? parsed.fullName : "",
+        firstName,
+        middleName,
+        lastName,
+        fullName:
+          typeof parsed.fullName === "string" && parsed.fullName.trim().length > 0
+            ? parsed.fullName
+            : computedFullName,
         email: typeof parsed.email === "string" ? parsed.email : "",
         birthDate: typeof parsed.birthDate === "string" ? parsed.birthDate : "",
         gender: typeof parsed.gender === "string" ? parsed.gender : "",
         notes: typeof parsed.notes === "string" ? parsed.notes : "",
+        tosAccepted: parsed.tosAccepted === true,
+        tosVersion: typeof parsed.tosVersion === "string" ? parsed.tosVersion : "",
+        tosAgreedAt: typeof parsed.tosAgreedAt === "string" ? parsed.tosAgreedAt : undefined,
       };
     }
   } catch {

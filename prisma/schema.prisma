@@ -7,6 +7,12 @@ generator client {
   provider = "prisma-client-js"
 }
 
+enum ProfileStatus {
+  ACTIVE
+  FLAGGED
+  SUSPENDED
+}
+
 model Campaign {
   id          String       @id @default(cuid())
   slug        String       @unique
@@ -25,19 +31,45 @@ model Campaign {
 }
 
 model RespondentProfile {
-  id           String     @id @default(cuid())
-  profileToken String     @unique // Client-held identifier tying multiple tests to one person
-  fullName     String
-  email        String
-  birthDate    String
-  gender       String
-  notes        String?
-  createdAt    DateTime   @default(now())
-  updatedAt    DateTime   @updatedAt
-  responses    Response[]
+  id                 String     @id @default(cuid())
+  profileToken       String     @unique // Client-held identifier tying multiple tests to one person
+  firstName          String
+  middleName         String
+  lastName           String
+  fullName           String
+  email              String     @unique
+  birthDate          String
+  gender             String
+  notes              String?
+  passwordHash       String
+  recoveryCodeHash   String?
+  tosAccepted        Boolean    @default(false)
+  tosVersion         String
+  tosChecksum        String
+  tosIpHash          String
+  tosUserAgent       String
+  tosAgreedAt        DateTime
+  lastLoginAt        DateTime?
+  loginCount         Int           @default(0)
+  lastRecoveredAt    DateTime?
+  lastLoginIpHash    String?
+  lastCountry        String?
+  lastRegion         String?
+  lastUserAgent      String?
+  lastAcceptLanguage String?
+  status             ProfileStatus @default(ACTIVE)
+  isVerified         Boolean       @default(false)
+  adminTags          String        @default("[]")
+  adminNotes         String?
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+  responses          Response[]
 
   @@index([email])
   @@index([fullName])
+  @@index([status])
+  @@index([lastLoginIpHash])
+  @@index([tosIpHash])
 }
 
 model Response {
@@ -48,13 +80,23 @@ model Response {
   profile        RespondentProfile? @relation(fields: [profileId], references: [id], onDelete: SetNull)
   answersJson    String             // Serialized validated respondent answers
   answerLogsJson String?            // Full question-by-question log with exact option labels for admin
-  respondentRef  String?            // Optional pseudonymous tracking identifier
-  completionSec  Int                // Time spent in seconds to complete
-  createdAt      DateTime           @default(now())
-  consent        ConsentLog?
+  respondentRef      String?            // Optional pseudonymous tracking identifier
+  completionSec      Int                // Time spent in seconds to complete
+  startedAt          DateTime?
+  stepDurationsJson  String?
+  attemptNumber      Int                @default(1)
+  integrityFlagsJson String?
+  ipHash             String?
+  country            String?
+  region             String?
+  userAgent          String?
+  createdAt          DateTime           @default(now())
+  consent            ConsentLog?
 
   @@index([campaignId, createdAt])
   @@index([profileId, createdAt])
+  @@index([profileId, campaignId, attemptNumber])
+  @@index([ipHash])
 }
 
 model ConsentLog {
@@ -73,8 +115,23 @@ model ConsentLog {
 }
 
 model AdminUser {
-  id           String   @id @default(cuid())
-  username     String   @unique
+  id           String    @id @default(cuid())
+  username     String    @unique
   passwordHash String
-  createdAt    DateTime @default(now())
+  role         String    @default("ADMIN")
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+}
+
+model AdminAuditLog {
+  id          String   @id @default(cuid())
+  adminActor  String
+  action      String
+  targetType  String
+  targetId    String
+  detailsJson String?
+  ipHash      String?
+  createdAt   DateTime @default(now())
+
+  @@index([targetType, targetId, createdAt])
 }

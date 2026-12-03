@@ -23,9 +23,9 @@ async function runPhase4Tests() {
 
     // 2. Test Campaign Lifecycle Toggle Logic
     const campaign = await prisma.campaign.findUnique({
-      where: { slug: "demographics-2026" },
+      where: { slug: "mbti-16-personality" },
     });
-    if (!campaign) throw new Error("Campaign demographics-2026 not found!");
+    if (!campaign) throw new Error("Campaign mbti-16-personality not found!");
 
     const originalState = campaign.isActive;
     // Toggle state

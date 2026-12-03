@@ -5,12 +5,93 @@ import { PrismaClient } from "@prisma/client";
 console.log("=== RUNNING ADVANCED PSYCHOMETRIC & COGNITIVE SCORING VERIFICATION ===");
 
 // ============================================================================
-// TEST 1: Big Five (OCEAN) 30-Item Assessment & 20-Archetype Permutation Matrix
+// TEST 1: MBTI 16 Personalities 32-Item Assessment & Full 16-Type Matrix
 // ============================================================================
 {
-  console.log("\n--- TEST 1: Big Five (OCEAN) 30-Item Psychometrics & 20 Archetypes ---");
+  console.log("\n--- TEST 1: MBTI 16 Personalities 32-Item Psychometrics & 16 Types ---");
 
-  // Synthetic 30-item Big Five Schema (5 steps x 6 items)
+  const mbtiSchema = {
+    testType: "mbti_16",
+    steps: [
+      {
+        id: "mbti_step_1",
+        questions: [
+          { id: "m_ei1", traitKey: "ei", isReverse: false },
+          { id: "m_ei2", traitKey: "ei", isReverse: true },
+          { id: "m_ei3", traitKey: "ei", isReverse: false },
+          { id: "m_ei4", traitKey: "ei", isReverse: true },
+        ],
+      },
+      {
+        id: "mbti_step_2",
+        questions: [
+          { id: "m_sn1", traitKey: "sn", isReverse: false },
+          { id: "m_sn2", traitKey: "sn", isReverse: true },
+          { id: "m_sn3", traitKey: "sn", isReverse: false },
+          { id: "m_sn4", traitKey: "sn", isReverse: true },
+        ],
+      },
+      {
+        id: "mbti_step_3",
+        questions: [
+          { id: "m_tf1", traitKey: "tf", isReverse: false },
+          { id: "m_tf2", traitKey: "tf", isReverse: true },
+          { id: "m_tf3", traitKey: "tf", isReverse: false },
+          { id: "m_tf4", traitKey: "tf", isReverse: true },
+        ],
+      },
+      {
+        id: "mbti_step_4",
+        questions: [
+          { id: "m_jp1", traitKey: "jp", isReverse: false },
+          { id: "m_jp2", traitKey: "jp", isReverse: true },
+          { id: "m_jp3", traitKey: "jp", isReverse: false },
+          { id: "m_jp4", traitKey: "jp", isReverse: true },
+        ],
+      },
+    ],
+  };
+
+  const EXPECTED_MBTI_TYPES = [
+    "INTJ", "INTP", "ENTJ", "ENTP",
+    "INFJ", "INFP", "ENFJ", "ENFP",
+    "ISTJ", "ISFJ", "ESTJ", "ESFJ",
+    "ISTP", "ISFP", "ESTP", "ESFP",
+  ];
+
+  let testedTypes = 0;
+  for (const code of EXPECTED_MBTI_TYPES) {
+    const [eOrI, sOrN, tOrF, jOrP] = code.split("");
+    const wantFirst = {
+      ei: eOrI === "E",
+      sn: sOrN === "S",
+      tf: tOrF === "T",
+      jp: jOrP === "J",
+    };
+
+    const mbtiAnswers = {};
+    for (const step of mbtiSchema.steps) {
+      for (const q of step.questions) {
+        const leanFirst = wantFirst[q.traitKey];
+        mbtiAnswers[q.id] = leanFirst
+          ? (q.isReverse ? 1 : 5)
+          : (q.isReverse ? 5 : 1);
+      }
+    }
+
+    const res = calculatePsychometrics(mbtiSchema, mbtiAnswers);
+    assert.strictEqual(res.testType, "mbti_16");
+    assert.strictEqual(res.primaryMetricValue, code, `Expected MBTI code ${code}, got ${res.primaryMetricValue}`);
+    assert(res.archetypeTitle.includes(`(${code})`), `Archetype title must include (${code}): ${res.archetypeTitle}`);
+    assert(res.archetypeSubtitle.includes("WhatKind"), `Result subtitle must include WhatKind pun for ${code}`);
+    testedTypes++;
+  }
+  assert.strictEqual(testedTypes, 16, "Must verify all 16 MBTI personality types");
+  console.log("✔ Verified reverse-keyed scoring & all 16 MBTI Personalities archetypes");
+}
+
+// Legacy Big Five compatibility check (brief)
+{
   const traits = ["openness", "conscientiousness", "extraversion", "agreeableness", "emotional_stability"];
   const bfiSchema = {
     testType: "big_five",
@@ -434,20 +515,20 @@ console.log("=== RUNNING ADVANCED PSYCHOMETRIC & COGNITIVE SCORING VERIFICATION 
     const campaigns = await prisma.campaign.findMany({ where: { isActive: true } });
     const slugMap = new Map(campaigns.map((c) => [c.slug, JSON.parse(c.schemaJson)]));
 
-    const coreSlugs = ["big-five-personality", "cognitive-iq-assessment", "moral-alignment", "dark-triad-traits"];
+    const coreSlugs = ["mbti-16-personality", "cognitive-iq-assessment", "moral-alignment", "dark-triad-traits"];
     for (const slug of coreSlugs) {
-      assert(slugMap.has(slug), `Campaign "${slug}" must exist and be active in dev.db`);
+      assert(slugMap.has(slug), `Campaign "${slug}" must exist and be active in DB`);
     }
 
-    // 1. Big Five Campaign
-    const bfiDb = slugMap.get("big-five-personality");
-    assert(bfiDb, "big-five-personality campaign must exist in DB");
-    assert.strictEqual(bfiDb.testType, "big_five");
-    assert.strictEqual(bfiDb.steps.length, 5, "Big Five must have 5 steps");
-    const bfiQCount = bfiDb.steps.reduce((acc, s) => acc + s.questions.length, 0);
-    assert.strictEqual(bfiQCount, 30, "Big Five must have exactly 30 questions");
-    const bfiRevCount = bfiDb.steps.flatMap(s => s.questions).filter(q => q.isReverse).length;
-    assert.strictEqual(bfiRevCount, 15, "Big Five must have exactly 15 reverse-keyed items (50%)");
+    // 1. MBTI 16 Personalities Campaign
+    const mbtiDb = slugMap.get("mbti-16-personality");
+    assert(mbtiDb, "mbti-16-personality campaign must exist in DB");
+    assert.strictEqual(mbtiDb.testType, "mbti_16");
+    assert.strictEqual(mbtiDb.steps.length, 4, "MBTI 16 must have 4 steps");
+    const mbtiQCount = mbtiDb.steps.reduce((acc, s) => acc + s.questions.length, 0);
+    assert.strictEqual(mbtiQCount, 32, "MBTI 16 must have exactly 32 questions");
+    const mbtiRevCount = mbtiDb.steps.flatMap(s => s.questions).filter(q => q.isReverse).length;
+    assert.strictEqual(mbtiRevCount, 16, "MBTI 16 must have exactly 16 reverse-keyed items (50%)");
 
     // 2. Cognitive IQ Campaign
     const iqDb = slugMap.get("cognitive-iq-assessment");
@@ -483,23 +564,22 @@ console.log("=== RUNNING ADVANCED PSYCHOMETRIC & COGNITIVE SCORING VERIFICATION 
     assert.strictEqual(narcItems.length, 9, "Must have 9 Narcissism items");
     assert.strictEqual(psychItems.length, 9, "Must have 9 Psychopathy items");
 
-    console.log(`✔ Verified all 4 live database campaigns in dev.db (30 OCEAN, 36 IQ, 24 Moral, 27 SD3)`);
+    console.log(`✔ Verified all 4 live database campaigns (32 MBTI-16, 36 IQ, 24 Moral, 27 SD3)`);
 
     // 5. Test Fast-Forward Immediate Results on all 4 live campaigns
-    // Big Five fast-forward
-    const bfiFastAnswers = {};
-    for (const s of bfiDb.steps) {
+    // MBTI 16 fast-forward -> INTJ (I: reverse, N: reverse, T: direct, J: direct)
+    const mbtiFastAnswers = {};
+    for (const s of mbtiDb.steps) {
       for (const q of s.questions) {
-        if (q.traitKey === "openness") bfiFastAnswers[q.id] = q.isReverse ? 1 : 5;
-        else if (q.traitKey === "conscientiousness") bfiFastAnswers[q.id] = q.isReverse ? 2 : 5;
-        else if (q.traitKey === "emotional_stability") bfiFastAnswers[q.id] = q.isReverse ? 2 : 4;
-        else if (q.traitKey === "agreeableness") bfiFastAnswers[q.id] = q.isReverse ? 2 : 4;
-        else if (q.traitKey === "extraversion") bfiFastAnswers[q.id] = q.isReverse ? 3 : 3;
+        if (q.traitKey === "ei") mbtiFastAnswers[q.id] = q.isReverse ? 5 : 1; // Introverted
+        else if (q.traitKey === "sn") mbtiFastAnswers[q.id] = q.isReverse ? 5 : 1; // Intuitive
+        else if (q.traitKey === "tf") mbtiFastAnswers[q.id] = q.isReverse ? 1 : 5; // Thinking
+        else if (q.traitKey === "jp") mbtiFastAnswers[q.id] = q.isReverse ? 1 : 5; // Judging
       }
     }
-    const bfiFastRes = calculatePsychometrics(bfiDb, bfiFastAnswers);
-    assert.strictEqual(bfiFastRes.archetypeTitle, "The Creative Planner", "Fast-forward Big Five must yield The Creative Planner");
-    assert.strictEqual(bfiFastRes.traits.find((t) => t.key === "extraversion")?.level, "Average", "50% extraversion must resolve to level 'Average'");
+    const mbtiFastRes = calculatePsychometrics(mbtiDb, mbtiFastAnswers);
+    assert.strictEqual(mbtiFastRes.primaryMetricValue, "INTJ", "Fast-forward MBTI must yield INTJ");
+    assert.strictEqual(mbtiFastRes.archetypeTitle, "The Architect (INTJ)", "Fast-forward MBTI must yield The Architect (INTJ)");
 
     // Moral Alignment fast-forward
     const moralFastAnswers = {};
@@ -600,7 +680,7 @@ console.log("=== RUNNING ADVANCED PSYCHOMETRIC & COGNITIVE SCORING VERIFICATION 
     assert.strictEqual(hpFastRes.characterMatch.topMatches.length, 3, "Must return Top 3 matches");
     assert.strictEqual(hpFastRes.characterMatch.topMatch.name, "Hermione Granger", "Calibrated fast-forward must resolve to Hermione Granger");
 
-    // Verify Malfoid (non-canon) & Draco Malfoy (canon) are both reachable on the real 36-question DB schema
+    // Verify Draco Malfoy (canon) is reachable on the real 36-question DB schema and Malfoid never appears
     const solveHpDbFor = (target) => {
       const ans = {};
       for (const q of hpQuestions) {
@@ -621,20 +701,12 @@ console.log("=== RUNNING ADVANCED PSYCHOMETRIC & COGNITIVE SCORING VERIFICATION 
       }
       return calculatePsychometrics(hpDb, ans);
     };
-    const malfoidDbRes = solveHpDbFor({ bravery: 68, wisdom: 86, ambition: 88, loyalty: 72, rebellion: 64, empathy_growth: 84 });
-    assert.strictEqual(malfoidDbRes.characterMatch.topMatch.name, "Malfoid", "Malfoid must be reachable on live 36-item DB schema");
-    assert.strictEqual(malfoidDbRes.characterMatch.topMatch.isCanon, false, "Malfoid must be marked non-canon");
-    assert(malfoidDbRes.detailedAnalysis.includes("Malfoid"), "Malfoid #1 result must reveal Malfoid");
-    assert(malfoidDbRes.detailedAnalysis.toLowerCase().includes("non-canon"), "Malfoid #1 result must reveal non-canon Easter egg");
 
     const dracoDbRes = solveHpDbFor({ bravery: 32, wisdom: 56, ambition: 90, loyalty: 54, rebellion: 36, empathy_growth: 34 });
     assert.strictEqual(dracoDbRes.characterMatch.topMatch.name, "Draco Malfoy", "Canon Draco Malfoy must be reachable on live 36-item DB schema");
     assert.strictEqual(dracoDbRes.characterMatch.topMatch.isCanon, true, "Draco Malfoy must be marked canon");
-    const dracoHasMalfoidTop3 = dracoDbRes.characterMatch.topMatches.some((m) => m.name === "Malfoid");
-    if (!dracoHasMalfoidTop3) {
-      assert(!dracoDbRes.detailedAnalysis.toLowerCase().includes("malfoid"), "Canon result without Malfoid in Top 3 must never mention Malfoid");
-      assert(!dracoDbRes.detailedAnalysis.toLowerCase().includes("non-canon"), "Canon result without Malfoid in Top 3 must never mention non-canon");
-    }
+    assert(!JSON.stringify(dracoDbRes).toLowerCase().includes("malfoid"), "HP DB scoring result must never contain malfoid");
+    assert(!JSON.stringify(dracoDbRes).toLowerCase().includes("non-canon"), "HP DB scoring result must never contain non-canon");
 
     console.log(`✔ Fast-forward instant results simulation passed for all 5 campaigns`);
   } finally {
@@ -643,10 +715,10 @@ console.log("=== RUNNING ADVANCED PSYCHOMETRIC & COGNITIVE SCORING VERIFICATION 
 }
 
 // ============================================================================
-// TEST 6: Harry Potter Character Match (All 15 Characters & Mixed Scoring)
+// TEST 6: Harry Potter Character Match (All 14 Book-Canon Characters & Mixed Scoring)
 // ============================================================================
 {
-  console.log("\n--- TEST 6: Harry Potter 15-Character Roster, Reverse-Keying & traitWeights ---");
+  console.log("\n--- TEST 6: Harry Potter 14-Character Canon Roster, Reverse-Keying & traitWeights ---");
 
   // Mixed schema: 1 normal likert + 1 reverse likert + 1 single_choice per trait
   const hpTraits = ["bravery", "wisdom", "ambition", "loyalty", "rebellion", "empathy_growth"];
@@ -688,7 +760,7 @@ console.log("=== RUNNING ADVANCED PSYCHOMETRIC & COGNITIVE SCORING VERIFICATION 
   const emptyRes = calculatePsychometrics(mixedSchema, {});
   assert(emptyRes.characterMatch && emptyRes.characterMatch.topMatches.length === 3, "Empty answers must still return valid Top 3 matches");
 
-  // Verify all 15 characters (14 book-canon + Malfoid) are uniquely reachable
+  // Verify all 14 book-canon characters are uniquely reachable and Malfoid / non-canon never appear
   const TARGET_CHARACTERS = [
     { name: "Harry Potter", isCanon: true, vec: { bravery: 95, wisdom: 58, ambition: 52, loyalty: 92, rebellion: 82, empathy_growth: 84 } },
     { name: "Hermione Granger", isCanon: true, vec: { bravery: 82, wisdom: 98, ambition: 72, loyalty: 88, rebellion: 48, empathy_growth: 78 } },
@@ -696,7 +768,6 @@ console.log("=== RUNNING ADVANCED PSYCHOMETRIC & COGNITIVE SCORING VERIFICATION 
     { name: "Albus Dumbledore", isCanon: true, vec: { bravery: 84, wisdom: 98, ambition: 68, loyalty: 74, rebellion: 60, empathy_growth: 90 } },
     { name: "Severus Snape", isCanon: true, vec: { bravery: 85, wisdom: 88, ambition: 74, loyalty: 86, rebellion: 42, empathy_growth: 32 } },
     { name: "Draco Malfoy", isCanon: true, vec: { bravery: 32, wisdom: 56, ambition: 90, loyalty: 54, rebellion: 36, empathy_growth: 34 } },
-    { name: "Malfoid", isCanon: false, vec: { bravery: 68, wisdom: 86, ambition: 88, loyalty: 72, rebellion: 64, empathy_growth: 84 } },
     { name: "Luna Lovegood", isCanon: true, vec: { bravery: 72, wisdom: 78, ambition: 22, loyalty: 86, rebellion: 88, empathy_growth: 94 } },
     { name: "Neville Longbottom", isCanon: true, vec: { bravery: 88, wisdom: 54, ambition: 34, loyalty: 94, rebellion: 38, empathy_growth: 90 } },
     { name: "Sirius Black", isCanon: true, vec: { bravery: 92, wisdom: 60, ambition: 46, loyalty: 90, rebellion: 96, empathy_growth: 62 } },
@@ -706,6 +777,8 @@ console.log("=== RUNNING ADVANCED PSYCHOMETRIC & COGNITIVE SCORING VERIFICATION 
     { name: "Bellatrix Lestrange", isCanon: true, vec: { bravery: 86, wisdom: 48, ambition: 88, loyalty: 84, rebellion: 76, empathy_growth: 8 } },
     { name: "Tom Riddle (Lord Voldemort)", isCanon: true, vec: { bravery: 62, wisdom: 92, ambition: 99, loyalty: 10, rebellion: 84, empathy_growth: 5 } },
   ];
+
+  assert.strictEqual(TARGET_CHARACTERS.length, 14, "Must test all 14 book-canon Harry Potter characters");
 
   const reachSchema = {
     testType: "harry_potter",
@@ -724,18 +797,16 @@ console.log("=== RUNNING ADVANCED PSYCHOMETRIC & COGNITIVE SCORING VERIFICATION 
     }
     const res = calculatePsychometrics(reachSchema, ans);
     assert.strictEqual(res.characterMatch.topMatch.name, target.name, `Expected ${target.name}, got ${res.characterMatch.topMatch.name}`);
-    assert.strictEqual(res.characterMatch.topMatch.isCanon, target.isCanon, `${target.name} canon flag mismatch`);
-    const malfoidInTop3 = res.characterMatch.topMatches.some((m) => m.name === "Malfoid");
-    if (!malfoidInTop3) {
-      assert(!res.detailedAnalysis.toLowerCase().includes("malfoid"), `${target.name} without Malfoid in Top 3 must not mention Malfoid`);
-      assert(!res.detailedAnalysis.toLowerCase().includes("non-canon"), `${target.name} without Malfoid in Top 3 must not mention non-canon`);
-      assert(!res.archetypeSubtitle.toLowerCase().includes("non-canon"), `${target.name} subtitle must not mention non-canon`);
-    } else {
-      assert(res.detailedAnalysis.includes("Malfoid"), `${target.name} with Malfoid in Top 3 must reveal Malfoid`);
+    assert.strictEqual(res.characterMatch.topMatch.isCanon, true, `${target.name} canon flag must be true`);
+    for (const match of res.characterMatch.topMatches) {
+      assert.strictEqual(match.isCanon, true, `All topMatches for ${target.name} must be canon`);
     }
+    const serialized = JSON.stringify(res).toLowerCase();
+    assert(!serialized.includes("malfoid"), `${target.name} result must never mention malfoid`);
+    assert(!serialized.includes("non-canon"), `${target.name} result must never mention non-canon`);
   }
 
-  console.log("✔ All 15 Harry Potter characters (14 book-canon + Malfoid) verified reachable & distinct");
+  console.log("✔ All 14 book-canon Harry Potter characters verified reachable & distinct (zero Malfoid)");
 }
 
 console.log("\n============================================================================");

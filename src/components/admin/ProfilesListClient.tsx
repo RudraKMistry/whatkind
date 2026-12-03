@@ -1,140 +1,349 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useEffect } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import type { ProfileStatusType } from "@/types/dossier";
+import { ApertureReveal } from "@/components/admin/ApertureReveal";
+import { DossierDrawer } from "@/components/admin/DossierDrawer";
 import {
   Search,
   User,
-  Mail,
-  Clock,
-  ChevronDown,
-  ChevronUp,
+  ChevronLeft,
+  ChevronRight,
   Eye,
-  X,
+  ExternalLink,
   CheckCircle2,
+  AlertTriangle,
   XCircle,
-  FileText,
+  ShieldCheck,
+  Tag,
 } from "lucide-react";
-import type { DetailedAnswerLogItem } from "@/lib/answer-logs";
 
-interface ProfileResponseItem {
+export interface SerializedProfileRow {
   id: string;
-  respondentRef: string | null;
-  campaignSlug: string;
-  campaignTitle: string;
-  answersJson: string;
-  answerLogsJson: string | null;
-  completionSec: number;
-  createdAt: string;
-  consent: {
-    tcVersion: string;
-    tcChecksum: string;
-    agreedAt: string;
-  } | null;
-}
-
-interface SerializedProfileItem {
-  id: string;
+  firstName: string;
+  middleName: string;
+  lastName: string;
   fullName: string;
   email: string;
   birthDate: string;
+  ageYears: number | null;
   gender: string;
-  notes: string;
+  status: ProfileStatusType;
+  isVerified: boolean;
+  adminTags: string[];
+  loginCount: number;
+  lastCountry: string | null;
+  lastLoginAt: string | null;
+  tosVersion: string;
   createdAt: string;
   updatedAt: string;
-  responses: ProfileResponseItem[];
+  completedSlugs: string[];
+  totalAttempts: number;
+  latestArchetype: string | null;
+}
+
+const CANONICAL_QUIZ_PILLS = [
+  { slug: "mbti-16-personality", short: "16", label: "MBTI 16" },
+  { slug: "cognitive-iq", short: "IQ", label: "Cognitive IQ" },
+  { slug: "moral-alignment", short: "MA", label: "Moral" },
+  { slug: "dark-triad", short: "DT", label: "Dark Triad" },
+  { slug: "harry-potter", short: "HP", label: "HP Match" },
+];
+
+function StatusPill({ status }: { status: ProfileStatusType }) {
+  if (status === "SUSPENDED") {
+    return (
+      <span className="atelier-badge-alert inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] atelier-mono font-medium">
+        <XCircle className="h-3 w-3" />
+        SUSPENDED
+      </span>
+    );
+  }
+  if (status === "FLAGGED") {
+    return (
+      <span className="atelier-badge-warn inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] atelier-mono font-medium">
+        <AlertTriangle className="h-3 w-3" />
+        FLAGGED
+      </span>
+    );
+  }
+  return (
+    <span className="atelier-badge-ok inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] atelier-mono font-medium">
+      <CheckCircle2 className="h-3 w-3" />
+      ACTIVE
+    </span>
+  );
 }
 
 export function ProfilesListClient({
   profiles,
+  genderOptions,
+  page,
+  totalPages,
+  totalCount,
+  initialQuery = "",
+  initialStatus = "ALL",
+  initialGender = "ALL",
 }: {
-  profiles: SerializedProfileItem[];
+  profiles: SerializedProfileRow[];
+  genderOptions: string[];
+  page: number;
+  totalPages: number;
+  totalCount: number;
+  initialQuery?: string;
+  initialStatus?: string;
+  initialGender?: string;
 }) {
-  const [searchQuery, setSearchQuery] = useState("");
-  const [activeProfile, setActiveProfile] = useState<SerializedProfileItem | null>(null);
-  const [expandedResponseId, setExpandedResponseId] = useState<string | null>(null);
+  const router = useRouter();
+  const [searchQuery, setSearchQuery] = useState(initialQuery);
+  const [statusFilter, setStatusFilter] = useState(initialStatus);
+  const [genderFilter, setGenderFilter] = useState(initialGender);
+  const [drawerProfileId, setDrawerProfileId] = useState<string | null>(null);
 
-  const filtered = useMemo(() => {
-    const q = searchQuery.toLowerCase().trim();
-    if (!q) return profiles;
-    return profiles.filter(
-      (p) =>
-        p.fullName.toLowerCase().includes(q) ||
-        p.email.toLowerCase().includes(q) ||
-        p.notes.toLowerCase().includes(q)
-    );
-  }, [profiles, searchQuery]);
+  useEffect(() => {
+    setSearchQuery(initialQuery);
+    setStatusFilter(initialStatus);
+    setGenderFilter(initialGender);
+  }, [initialQuery, initialStatus, initialGender]);
 
-  const openProfile = (p: SerializedProfileItem) => {
-    setActiveProfile(p);
-    setExpandedResponseId(p.responses[0]?.id || null);
+  const navigateWithParams = (
+    nextPage: number,
+    nextQuery: string,
+    nextStatus: string,
+    nextGender: string
+  ) => {
+    const params = new URLSearchParams();
+    if (nextPage > 1) params.set("page", String(nextPage));
+    if (nextQuery.trim()) params.set("q", nextQuery.trim());
+    if (nextStatus && nextStatus !== "ALL") params.set("status", nextStatus);
+    if (nextGender && nextGender !== "ALL") params.set("gender", nextGender);
+    const qs = params.toString();
+    router.push(qs ? `/admin/profiles?${qs}` : "/admin/profiles");
+  };
+
+  const handleSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    navigateWithParams(1, searchQuery, statusFilter, genderFilter);
   };
 
   return (
     <div className="space-y-6">
-      {/* Search Bar */}
-      <div className="rounded-tactile border border-border bg-surface p-4 shadow-warm-sm flex flex-col sm:flex-row items-center justify-between gap-4">
-        <div className="relative w-full sm:w-80">
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search by name, email, or notes..."
-            className="w-full px-3.5 py-2 pl-9 rounded-lg border border-border bg-canvas-subtle text-charcoal-900 placeholder:text-charcoal-500 text-xs focus:outline-none focus:ring-2 focus:ring-primary"
-          />
-          <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-charcoal-500" />
-        </div>
-        <div className="text-xs font-mono text-charcoal-500">
-          {filtered.length} Saved {filtered.length === 1 ? "Profile" : "Profiles"}
-        </div>
-      </div>
+      {/* Search & Filters */}
+      <ApertureReveal className="atelier-card p-4 sm:p-5 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
+        <form
+          onSubmit={handleSearchSubmit}
+          className="flex flex-wrap items-center gap-2.5 flex-1"
+        >
+          <div className="relative flex-1 min-w-[220px] max-w-md">
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search name, email, ID, DOB, gender, tags, signals, archetypes..."
+              aria-label="Deep search respondent profiles"
+              className="w-full px-3.5 py-2 pl-9 rounded border border-[#D8D0C1] bg-[#F5F1E8] text-[#201E1B] placeholder:text-[#595247] text-xs"
+            />
+            <Search className="absolute left-3 top-2.5 h-3.5 w-3.5 text-[#595247]" />
+          </div>
 
-      {/* Profiles List */}
-      <div className="rounded-tactile border border-border bg-surface shadow-warm-md overflow-hidden">
-        {filtered.length === 0 ? (
-          <div className="p-12 text-center text-xs text-charcoal-500 font-mono">
-            No respondent profiles saved yet.
+          <select
+            value={statusFilter}
+            onChange={(e) => {
+              const next = e.target.value;
+              setStatusFilter(next);
+              navigateWithParams(1, searchQuery, next, genderFilter);
+            }}
+            aria-label="Filter by profile status"
+            className="px-3 py-2 rounded border border-[#D8D0C1] bg-[#F5F1E8] text-xs text-[#201E1B]"
+          >
+            <option value="ALL">All Statuses</option>
+            <option value="ACTIVE">ACTIVE</option>
+            <option value="FLAGGED">FLAGGED</option>
+            <option value="SUSPENDED">SUSPENDED</option>
+          </select>
+
+          <select
+            value={genderFilter}
+            onChange={(e) => {
+              const next = e.target.value;
+              setGenderFilter(next);
+              navigateWithParams(1, searchQuery, statusFilter, next);
+            }}
+            aria-label="Filter by gender"
+            className="px-3 py-2 rounded border border-[#D8D0C1] bg-[#F5F1E8] text-xs text-[#201E1B]"
+          >
+            <option value="ALL">All Genders</option>
+            {genderOptions.map((g) => (
+              <option key={g} value={g}>
+                {g}
+              </option>
+            ))}
+          </select>
+
+          <button
+            type="submit"
+            className="px-4 py-2 rounded bg-[#8C4A32] hover:bg-[#753C27] text-[#FAF7F2] text-xs font-medium transition-colors"
+          >
+            Search
+          </button>
+
+          {(initialQuery || initialStatus !== "ALL" || initialGender !== "ALL") && (
+            <button
+              type="button"
+              onClick={() => navigateWithParams(1, "", "ALL", "ALL")}
+              className="px-3 py-2 rounded border border-[#D8D0C1] bg-[#FAF7F2] hover:bg-[#EBE4D6] text-xs text-[#595247]"
+            >
+              Reset
+            </button>
+          )}
+        </form>
+
+        <div className="atelier-mono text-xs text-[#595247] shrink-0">
+          {totalCount} {totalCount === 1 ? "person" : "people"} matched
+        </div>
+      </ApertureReveal>
+
+      {/* Profiles Table */}
+      <ApertureReveal delayMs={60} className="atelier-card overflow-hidden">
+        {profiles.length === 0 ? (
+          <div className="p-10 text-center text-xs text-[#595247] atelier-mono">
+            No respondent profiles match the current filters.
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs text-charcoal-700">
-              <thead className="bg-canvas-subtle border-b border-border font-mono uppercase text-[11px] text-charcoal-500">
+            <table className="w-full text-left text-xs text-[#595247]">
+              <thead className="bg-[#F5F1E8] border-b border-[#D8D0C1] atelier-mono uppercase text-[10px] text-[#595247]">
                 <tr>
-                  <th className="px-5 py-3 font-semibold">Name</th>
-                  <th className="px-5 py-3 font-semibold">Email</th>
-                  <th className="px-5 py-3 font-semibold">Birth Date / Gender</th>
-                  <th className="px-5 py-3 font-semibold">Quizzes Taken</th>
-                  <th className="px-5 py-3 font-semibold">Last Active (UTC)</th>
-                  <th className="px-5 py-3 font-semibold text-right">Logs</th>
+                  <th className="px-5 py-3 font-semibold">Person</th>
+                  <th className="px-5 py-3 font-semibold">Age / Gender</th>
+                  <th className="px-5 py-3 font-semibold">Status &amp; Tags</th>
+                  <th className="px-5 py-3 font-semibold">5-Quiz Matrix</th>
+                  <th className="px-5 py-3 font-semibold">Telemetry</th>
+                  <th className="px-5 py-3 font-semibold text-right">Dossier</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border">
-                {filtered.map((p) => (
-                  <tr key={p.id} className="hover:bg-canvas-subtle/50 transition-colors">
-                    <td className="px-5 py-3.5 font-semibold text-charcoal-900">
-                      <div className="flex items-center gap-2">
-                        <User className="h-3.5 w-3.5 text-primary shrink-0" />
-                        <span>{p.fullName}</span>
+              <tbody className="divide-y divide-[#D8D0C1]">
+                {profiles.map((p) => (
+                  <tr
+                    key={p.id}
+                    onClick={() => setDrawerProfileId(p.id)}
+                    className="hover:bg-[#EBE4D6]/45 cursor-pointer transition-colors"
+                  >
+                    <td className="px-5 py-4">
+                      <div className="flex items-center gap-3">
+                        <div className="h-8 w-8 rounded-full bg-[#EBE4D6] border border-[#D8D0C1] flex items-center justify-center text-[#8C4A32] shrink-0">
+                          <User className="h-4 w-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="font-semibold text-[#201E1B] flex items-center gap-1.5">
+                            <span className="truncate">{p.fullName}</span>
+                            {p.isVerified && (
+                              <ShieldCheck
+                                className="h-3.5 w-3.5 text-[#3D5A45] shrink-0"
+                                aria-label="Analyst Verified"
+                              />
+                            )}
+                          </div>
+                          <div className="atelier-mono text-[11px] text-[#595247] truncate">
+                            {p.email}
+                          </div>
+                          {p.latestArchetype && (
+                            <div className="text-[11px] text-[#8C4A32] truncate mt-0.5">
+                              {p.latestArchetype}
+                            </div>
+                          )}
+                        </div>
                       </div>
                     </td>
-                    <td className="px-5 py-3.5 font-mono text-charcoal-700">{p.email}</td>
-                    <td className="px-5 py-3.5 font-mono text-charcoal-700">
-                      {p.birthDate} • {p.gender}
+
+                    <td className="px-5 py-4 whitespace-nowrap">
+                      <div className="font-medium text-[#201E1B]">
+                        {p.ageYears !== null ? `${p.ageYears} yrs` : "—"} · {p.gender}
+                      </div>
+                      <div className="atelier-mono text-[10px] text-[#595247]">
+                        DOB {p.birthDate}
+                      </div>
                     </td>
-                    <td className="px-5 py-3.5 font-mono font-bold text-primary">
-                      {p.responses.length}
+
+                    <td className="px-5 py-4">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <StatusPill status={p.status} />
+                        {p.adminTags.slice(0, 2).map((tag) => (
+                          <span
+                            key={tag}
+                            className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-[#EBE4D6] text-[10px] atelier-mono text-[#201E1B]"
+                          >
+                            <Tag className="h-2.5 w-2.5 text-[#8C4A32]" />
+                            {tag}
+                          </span>
+                        ))}
+                        {p.adminTags.length > 2 && (
+                          <span className="atelier-mono text-[10px] text-[#595247]">
+                            +{p.adminTags.length - 2}
+                          </span>
+                        )}
+                      </div>
                     </td>
-                    <td className="px-5 py-3.5 font-mono text-charcoal-500">
-                      {new Date(p.updatedAt).toUTCString()}
+
+                    <td className="px-5 py-4">
+                      <div className="flex items-center gap-1">
+                        {CANONICAL_QUIZ_PILLS.map((q) => {
+                          const done = p.completedSlugs.includes(q.slug);
+                          return (
+                            <span
+                              key={q.slug}
+                              title={`${q.label}: ${done ? "Completed" : "Pending"}`}
+                              className={`atelier-mono text-[10px] px-1.5 py-0.5 rounded border ${
+                                done
+                                  ? "bg-[#3D5A45]/12 text-[#3D5A45] border-[#3D5A45]/30 font-semibold"
+                                  : "bg-[#F5F1E8] text-[#595247]/60 border-[#D8D0C1]"
+                              }`}
+                            >
+                              {q.short}
+                            </span>
+                          );
+                        })}
+                      </div>
+                      <div className="atelier-mono text-[10px] text-[#595247] mt-1">
+                        {p.totalAttempts} total {p.totalAttempts === 1 ? "attempt" : "attempts"}
+                      </div>
                     </td>
-                    <td className="px-5 py-3.5 text-right">
-                      <button
-                        type="button"
-                        onClick={() => openProfile(p)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md border border-border bg-surface hover:bg-canvas text-charcoal-800 text-xs font-medium shadow-warm-xs"
-                      >
-                        <Eye className="h-3.5 w-3.5 text-primary" />
-                        <span>View Full Logs</span>
-                      </button>
+
+                    <td className="px-5 py-4 whitespace-nowrap atelier-mono text-[11px]">
+                      <div className="text-[#201E1B]">
+                        {p.loginCount} {p.loginCount === 1 ? "login" : "logins"}
+                        {p.lastCountry ? ` · ${p.lastCountry}` : ""}
+                      </div>
+                      <div className="text-[10px] text-[#595247]">
+                        TOS v{p.tosVersion}
+                      </div>
+                    </td>
+
+                    <td className="px-5 py-4 text-right whitespace-nowrap">
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setDrawerProfileId(p.id);
+                          }}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-[#D8D0C1] bg-[#FAF7F2] hover:bg-[#8C4A32] hover:text-[#FAF7F2] text-[#201E1B] text-[11px] font-medium transition-colors"
+                        >
+                          <Eye className="h-3 w-3" />
+                          Cockpit
+                        </button>
+                        <Link
+                          href={`/admin/profiles/${p.id}`}
+                          onClick={(e) => e.stopPropagation()}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-[#201E1B] hover:bg-[#3A3631] text-[#FAF7F2] text-[11px] font-medium transition-colors"
+                          title="Open Full Deep-Dive Page"
+                        >
+                          <span>Full</span>
+                          <ExternalLink className="h-3 w-3" />
+                        </Link>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -142,188 +351,46 @@ export function ProfilesListClient({
             </table>
           </div>
         )}
-      </div>
+      </ApertureReveal>
 
-      {/* Profile & Full Question-by-Question Answer Logs Modal */}
-      {activeProfile && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-stone-900/60 backdrop-blur-sm p-4 overflow-y-auto animate-in fade-in duration-200">
-          <div className="relative w-full max-w-3xl rounded-tactile border border-border bg-surface p-6 sm:p-8 shadow-warm-xl space-y-6 text-charcoal-900 my-8">
-            <div className="flex items-start justify-between border-b border-border pb-4">
-              <div className="space-y-1">
-                <span className="font-mono text-xs text-primary font-semibold uppercase block">
-                  Respondent Identity & Full Quiz History
-                </span>
-                <h2 className="text-xl font-bold text-charcoal-900">{activeProfile.fullName}</h2>
-                <div className="flex flex-wrap items-center gap-3 text-xs text-charcoal-600 font-mono">
-                  <span className="inline-flex items-center gap-1">
-                    <Mail className="h-3 w-3 text-primary" />
-                    {activeProfile.email}
-                  </span>
-                  <span>•</span>
-                  <span>Born {activeProfile.birthDate}</span>
-                  <span>•</span>
-                  <span>{activeProfile.gender}</span>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setActiveProfile(null)}
-                className="p-1.5 rounded-lg text-charcoal-500 hover:text-charcoal-900 hover:bg-canvas-subtle"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            {activeProfile.notes && (
-              <div className="rounded-lg border border-border bg-canvas-subtle p-3.5 text-xs space-y-1">
-                <span className="font-mono text-[11px] uppercase text-charcoal-500 font-semibold block">
-                  Other Details Provided
-                </span>
-                <p className="text-charcoal-900 whitespace-pre-wrap">{activeProfile.notes}</p>
-              </div>
-            )}
-
-            <div className="space-y-3 max-h-[60vh] overflow-y-auto pr-1">
-              <h3 className="text-xs font-mono uppercase text-charcoal-500 font-semibold">
-                Completed Quizzes ({activeProfile.responses.length})
-              </h3>
-
-              {activeProfile.responses.length === 0 ? (
-                <p className="text-xs text-charcoal-500 font-mono p-4 border border-border rounded-lg bg-canvas">
-                  This user saved their profile but has not submitted a quiz yet.
-                </p>
-              ) : (
-                activeProfile.responses.map((resp) => {
-                  const isOpen = expandedResponseId === resp.id;
-                  let psych: any = null;
-                  let logs: DetailedAnswerLogItem[] = [];
-                  try {
-                    const raw = JSON.parse(resp.answersJson);
-                    psych = raw?._psychometrics || null;
-                  } catch {
-                    psych = null;
-                  }
-                  try {
-                    if (resp.answerLogsJson) {
-                      logs = JSON.parse(resp.answerLogsJson);
-                    }
-                  } catch {
-                    logs = [];
-                  }
-
-                  return (
-                    <div key={resp.id} className="rounded-xl border border-border bg-canvas overflow-hidden">
-                      <button
-                        type="button"
-                        onClick={() => setExpandedResponseId(isOpen ? null : resp.id)}
-                        className="w-full p-4 flex items-center justify-between gap-3 text-left hover:bg-canvas-subtle transition-colors"
-                      >
-                        <div className="space-y-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-semibold text-sm text-charcoal-900">
-                              {resp.campaignTitle}
-                            </span>
-                            {psych?.archetypeTitle && (
-                              <span className="px-2 py-0.5 rounded-full bg-primary/10 border border-primary/30 text-[11px] font-semibold text-primary">
-                                {psych.archetypeTitle}
-                              </span>
-                            )}
-                          </div>
-                          <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono text-charcoal-500">
-                            <span>{resp.respondentRef || resp.id}</span>
-                            <span>•</span>
-                            <span className="inline-flex items-center gap-1">
-                              <Clock className="h-3 w-3" />
-                              {resp.completionSec}s
-                            </span>
-                            <span>•</span>
-                            <span>{new Date(resp.createdAt).toUTCString()}</span>
-                          </div>
-                        </div>
-                        {isOpen ? (
-                          <ChevronUp className="h-4 w-4 text-charcoal-500 shrink-0" />
-                        ) : (
-                          <ChevronDown className="h-4 w-4 text-charcoal-500 shrink-0" />
-                        )}
-                      </button>
-
-                      {isOpen && (
-                        <div className="border-t border-border bg-surface p-4 space-y-3">
-                          {logs.length > 0 ? (
-                            <div className="space-y-2">
-                              <div className="flex items-center gap-1.5 text-[11px] font-mono uppercase text-charcoal-500 font-semibold">
-                                <FileText className="h-3.5 w-3.5 text-primary" />
-                                <span>Question-by-Question Log ({logs.length} questions)</span>
-                              </div>
-                              {logs.map((entry, idx) => (
-                                <div
-                                  key={`${resp.id}-${entry.questionId}`}
-                                  className="p-3 rounded-lg border border-border bg-canvas-subtle text-xs space-y-1.5"
-                                >
-                                  <div className="flex items-start justify-between gap-2">
-                                    <span className="font-medium text-charcoal-900">
-                                      <span className="font-mono text-charcoal-500 mr-1.5">
-                                        Q{idx + 1}.
-                                      </span>
-                                      {entry.questionTitle}
-                                    </span>
-                                    {entry.isCorrect !== undefined && (
-                                      <span
-                                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono font-bold shrink-0 ${
-                                          entry.isCorrect
-                                            ? "bg-emerald-100 text-emerald-800"
-                                            : "bg-rose-100 text-rose-800"
-                                        }`}
-                                      >
-                                        {entry.isCorrect ? (
-                                          <>
-                                            <CheckCircle2 className="h-3 w-3" /> Correct
-                                          </>
-                                        ) : (
-                                          <>
-                                            <XCircle className="h-3 w-3" /> Wrong
-                                          </>
-                                        )}
-                                      </span>
-                                    )}
-                                  </div>
-                                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-border/50">
-                                    <span className="font-semibold text-primary">
-                                      Picked: {entry.selectedLabel}
-                                    </span>
-                                    <span className="font-mono text-[10px] text-charcoal-500">
-                                      {entry.traitKey ? `trait: ${entry.traitKey}` : entry.questionType}
-                                      {entry.isReverse ? " (reverse)" : ""}
-                                    </span>
-                                  </div>
-                                </div>
-                              ))}
-                            </div>
-                          ) : (
-                            <p className="text-xs font-mono text-charcoal-500">
-                              Legacy submission without structured question log. Inspect raw answers in /admin/responses.
-                            </p>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })
-              )}
-            </div>
-
-            <div className="pt-3 border-t border-border flex justify-end">
-              <button
-                type="button"
-                onClick={() => setActiveProfile(null)}
-                className="px-5 py-2 rounded-lg bg-primary hover:bg-primary-hover text-white text-xs font-medium shadow-warm-sm"
-              >
-                Close
-              </button>
-            </div>
+      {/* Pagination */}
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between text-xs text-[#595247]">
+          <span className="atelier-mono">
+            Page {page} of {totalPages}
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={page <= 1}
+              onClick={() =>
+                navigateWithParams(page - 1, searchQuery, statusFilter, genderFilter)
+              }
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded border border-[#D8D0C1] bg-[#FAF7F2] hover:bg-[#EBE4D6] disabled:opacity-40"
+            >
+              <ChevronLeft className="h-3.5 w-3.5" />
+              Prev
+            </button>
+            <button
+              type="button"
+              disabled={page >= totalPages}
+              onClick={() =>
+                navigateWithParams(page + 1, searchQuery, statusFilter, genderFilter)
+              }
+              className="inline-flex items-center gap-1 px-3 py-1.5 rounded border border-[#D8D0C1] bg-[#FAF7F2] hover:bg-[#EBE4D6] disabled:opacity-40"
+            >
+              Next
+              <ChevronRight className="h-3.5 w-3.5" />
+            </button>
           </div>
         </div>
       )}
+
+      <DossierDrawer
+        profileId={drawerProfileId}
+        onClose={() => setDrawerProfileId(null)}
+        onDossierUpdated={() => router.refresh()}
+      />
     </div>
   );
 }

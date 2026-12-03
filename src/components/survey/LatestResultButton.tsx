@@ -7,22 +7,23 @@ import { loadStoredProfile } from "@/lib/profile";
 import { loadLatestResult, saveLatestResult, SavedLatestResult } from "@/lib/latest-result";
 
 let pendingFetch: Promise<Record<string, SavedLatestResult>> | null = null;
-let cachedToken: string | null = null;
+let cachedKey: string | null = null;
 
 async function fetchLatestFromServer(
-  profileToken: string
+  profileToken?: string | null
 ): Promise<Record<string, SavedLatestResult>> {
-  if (pendingFetch && cachedToken === profileToken) {
+  const key = profileToken || "__session__";
+  if (pendingFetch && cachedKey === key) {
     return pendingFetch;
   }
-  cachedToken = profileToken;
+  cachedKey = key;
   pendingFetch = fetch("/api/profile/latest", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ profileToken }),
+    body: JSON.stringify(profileToken ? { profileToken } : {}),
   })
     .then((res) => (res.ok ? res.json() : { results: {} }))
-    .then((data) => {
+    .then((data: { results?: Record<string, SavedLatestResult> }) => {
       const map: Record<string, SavedLatestResult> = data?.results || {};
       for (const [slug, entry] of Object.entries(map)) {
         if (entry && entry.referenceId) {
@@ -44,21 +45,20 @@ export function LatestResultButton({ slug }: { slug: string }) {
   const [saved, setSaved] = useState<SavedLatestResult | null>(null);
 
   useEffect(() => {
+    let cancelled = false;
+
     const syncLatest = () => {
       const local = loadLatestResult(slug);
       if (local) {
-        setSaved(local);
+        if (!cancelled) setSaved(local);
         return;
       }
 
       const profile = loadStoredProfile();
-      if (!profile?.profileToken) {
-        setSaved(null);
-        return;
-      }
-
-      fetchLatestFromServer(profile.profileToken).then((map) => {
-        setSaved(map[slug] || null);
+      fetchLatestFromServer(profile?.profileToken).then((map) => {
+        if (!cancelled) {
+          setSaved(map[slug] || null);
+        }
       });
     };
 
@@ -66,17 +66,20 @@ export function LatestResultButton({ slug }: { slug: string }) {
 
     const handleProfileChange = (e: Event) => {
       const custom = e as CustomEvent<unknown>;
+      pendingFetch = null;
+      cachedKey = null;
       if (custom.detail === null) {
-        pendingFetch = null;
-        cachedToken = null;
-        setSaved(null);
+        if (!cancelled) setSaved(null);
       } else {
         syncLatest();
       }
     };
 
     window.addEventListener("survey-profile-updated", handleProfileChange);
-    return () => window.removeEventListener("survey-profile-updated", handleProfileChange);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("survey-profile-updated", handleProfileChange);
+    };
   }, [slug]);
 
   if (!saved) return null;
@@ -84,6 +87,7 @@ export function LatestResultButton({ slug }: { slug: string }) {
   return (
     <Link
       href={`/s/${slug}?view=latest`}
+      aria-label={`View your latest result for ${slug}`}
       className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-border bg-canvas-subtle hover:bg-surface text-charcoal-900 text-xs sm:text-sm font-semibold shadow-warm-xs transition-all hover:-translate-y-0.5"
       title={
         saved.result?.archetypeTitle

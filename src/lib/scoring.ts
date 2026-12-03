@@ -22,7 +22,200 @@ export function calculatePsychometrics(
     return null;
   }
 
-  // 1. BIG FIVE PERSONALITY TEST (OCEAN)
+  // 0. MBTI 16 PERSONALITIES ASSESSMENT
+  if (testType === "mbti_16") {
+    const mbtiAxes = [
+      {
+        key: "ei",
+        firstPole: "E",
+        secondPole: "I",
+        firstName: "Extraverted (E)",
+        secondName: "Introverted (I)",
+        name: "Energy Direction (E vs I)",
+        color: "#D97706",
+        summaryFirst: "You recharge through conversation, lively rooms, and thinking out loud with others.",
+        summarySecond: "You recharge through quiet focus, deep reflection, and selective one-on-one connection.",
+      },
+      {
+        key: "sn",
+        firstPole: "S",
+        secondPole: "N",
+        firstName: "Observant / Sensing (S)",
+        secondName: "Intuitive (N)",
+        name: "Information Lens (S vs N)",
+        color: "#059669",
+        summaryFirst: "You trust concrete facts, practical experience, and what is directly observable.",
+        summarySecond: "You gravitate toward hidden patterns, future possibilities, and abstract subtext.",
+      },
+      {
+        key: "tf",
+        firstPole: "T",
+        secondPole: "F",
+        firstName: "Thinking (T)",
+        secondName: "Feeling (F)",
+        name: "Decision Compass (T vs F)",
+        color: "#2563EB",
+        summaryFirst: "You prioritize objective logic, consistency, and candid truth even when it stings.",
+        summarySecond: "You weigh human impact, emotional harmony, and personal values when choosing.",
+      },
+      {
+        key: "jp",
+        firstPole: "J",
+        secondPole: "P",
+        firstName: "Judging (J)",
+        secondName: "Perceiving (P)",
+        name: "Structure & Rhythm (J vs P)",
+        color: "#7C3AED",
+        summaryFirst: "You prefer settled plans, clear milestones, and wrapping loose ends early.",
+        summarySecond: "You stay adaptable, keep options open, and thrive in spontaneous pivots.",
+      },
+    ];
+
+    const traits: TraitScoreDefinition[] = mbtiAxes.map((axis) => {
+      let rawSum = 0;
+      let count = 0;
+
+      for (const step of schema.steps) {
+        for (const q of step.questions) {
+          if (q.traitKey === axis.key) {
+            let val = Number(answers[q.id]);
+            if (!isNaN(val) && val >= 1 && val <= 5) {
+              if (q.isReverse) {
+                val = 6 - val;
+              }
+              rawSum += val;
+              count++;
+            }
+          }
+        }
+      }
+
+      const avg = count > 0 ? rawSum / count : 3;
+      const firstPoleScore = Math.round(((avg - 1) / 4) * 100);
+      const leansFirst = firstPoleScore >= 50;
+
+      return {
+        key: axis.key,
+        name: axis.name,
+        score: firstPoleScore,
+        level: getLevel(firstPoleScore),
+        color: axis.color,
+        summary: leansFirst ? axis.summaryFirst : axis.summarySecond,
+      };
+    });
+
+    const letters = traits.map((t, idx) => {
+      const cfg = mbtiAxes[idx];
+      return t.score >= 50 ? cfg.firstPole : cfg.secondPole;
+    });
+    const mbtiCode = letters.join("");
+
+    const MBTI_16_ARCHETYPES: Record<string, { title: string; group: string; subtitle: string }> = {
+      INTJ: {
+        title: "The Architect (INTJ)",
+        group: "Analysts (NT)",
+        subtitle: "Strategic, independent, and always three moves ahead—now you know WhatKind of blueprint runs your mind.",
+      },
+      INTP: {
+        title: "The Logician (INTP)",
+        group: "Analysts (NT)",
+        subtitle: "Endless curiosity meets razor-sharp skepticism—the exact WhatKind of thinker who questions the rulebook itself.",
+      },
+      ENTJ: {
+        title: "The Commander (ENTJ)",
+        group: "Analysts (NT)",
+        subtitle: "Decisive, ambitious, and built to organize chaos into momentum—a formidable WhatKind of leader.",
+      },
+      ENTP: {
+        title: "The Debater (ENTP)",
+        group: "Analysts (NT)",
+        subtitle: "Quick-witted, contrarian, and energized by sparring ideas—never a dull WhatKind of mind.",
+      },
+      INFJ: {
+        title: "The Advocate (INFJ)",
+        group: "Diplomats (NF)",
+        subtitle: "Quietly intense, deeply perceptive, and guided by an inner moral compass—a rare WhatKind of idealist.",
+      },
+      INFP: {
+        title: "The Mediator (INFP)",
+        group: "Diplomats (NF)",
+        subtitle: "Poetic, principled, and fiercely loyal to your inner values—a soulful WhatKind of dreamer.",
+      },
+      ENFJ: {
+        title: "The Protagonist (ENFJ)",
+        group: "Diplomats (NF)",
+        subtitle: "Warm, charismatic, and wired to lift the room around you—the unifying WhatKind of catalyst.",
+      },
+      ENFP: {
+        title: "The Campaigner (ENFP)",
+        group: "Diplomats (NF)",
+        subtitle: "Infectious enthusiasm paired with big-picture imagination—an electric WhatKind of explorer.",
+      },
+      ISTJ: {
+        title: "The Logistician (ISTJ)",
+        group: "Sentinels (SJ)",
+        subtitle: "Grounded, dependable, and allergic to flaky excuses—the rock-solid WhatKind of anchor.",
+      },
+      ISFJ: {
+        title: "The Defender (ISFJ)",
+        group: "Sentinels (SJ)",
+        subtitle: "Attentive, steady, and quietly protective of the people you care for—a devoted WhatKind of guardian.",
+      },
+      ESTJ: {
+        title: "The Executive (ESTJ)",
+        group: "Sentinels (SJ)",
+        subtitle: "Structured, candid, and allergic to wasted time—a no-nonsense WhatKind of organizer.",
+      },
+      ESFJ: {
+        title: "The Consul (ESFJ)",
+        group: "Sentinels (SJ)",
+        subtitle: "Hospitable, observant, and tuned into every social nuance—the community-minded WhatKind.",
+      },
+      ISTP: {
+        title: "The Virtuoso (ISTP)",
+        group: "Explorers (SP)",
+        subtitle: "Cool-headed, hands-on, and calm under pressure—the resourceful WhatKind who fixes things fast.",
+      },
+      ISFP: {
+        title: "The Adventurer (ISFP)",
+        group: "Explorers (SP)",
+        subtitle: "Aesthetic, present-focused, and quietly independent—an authentic WhatKind of creator.",
+      },
+      ESTP: {
+        title: "The Entrepreneur (ESTP)",
+        group: "Explorers (SP)",
+        subtitle: "Bold, observant, and wired for real-time action—the high-tempo WhatKind of risk-taker.",
+      },
+      ESFP: {
+        title: "The Entertainer (ESFP)",
+        group: "Explorers (SP)",
+        subtitle: "Spontaneous, expressive, and magnetic in live rooms—the vibrant WhatKind who brings life to the party.",
+      },
+    };
+
+    const profile = MBTI_16_ARCHETYPES[mbtiCode] || MBTI_16_ARCHETYPES.INTJ;
+    const poleSummaries = traits.map((t, idx) => {
+      const cfg = mbtiAxes[idx];
+      const winsFirst = t.score >= 50;
+      const pct = winsFirst ? Math.max(51, t.score) : Math.max(51, 100 - t.score);
+      const poleName = winsFirst ? cfg.firstName : cfg.secondName;
+      return `${poleName} (${pct}%)`;
+    });
+
+    const detailedAnalysis = `Turns out this is the exact WhatKind of personality blueprint you run on: ${profile.title} (${profile.group}). Your four cognitive preferences scored ${poleSummaries.join(" · ")}.\n\n${traits.map((t) => `• ${t.name}: ${t.summary}`).join("\n")}`;
+
+    return {
+      testType: "mbti_16",
+      archetypeTitle: profile.title,
+      archetypeSubtitle: profile.subtitle,
+      primaryMetricLabel: "MBTI Type",
+      primaryMetricValue: mbtiCode,
+      traits,
+      detailedAnalysis,
+    };
+  }
+
+  // 1. BIG FIVE PERSONALITY TEST (OCEAN) — legacy fallback
   if (testType === "big_five") {
     const traitsConfig = [
       {
@@ -588,7 +781,7 @@ Across the four thinking skills, your strongest area was ${strongestSkill}, show
     };
   }
 
-  // 5. HARRY POTTER CHARACTER MATCH (14 Book-Canon + 1 Non-Canon: Malfoid)
+  // 5. HARRY POTTER CHARACTER MATCH (14 Book-Canon Characters)
   if (testType === "harry_potter") {
     const HP_TRAITS_CONFIG = [
       {
@@ -718,20 +911,6 @@ Across the four thinking skills, your strongest area was ${strongestSkill}, show
         watchOut:
           "Focusing too much on status or what other people think can trap you into choices you do not actually want to make.",
         traits: { bravery: 32, wisdom: 56, ambition: 90, loyalty: 54, rebellion: 36, empathy_growth: 34 },
-      },
-      {
-        id: "malfoid",
-        name: "Malfoid",
-        house: "Slytherin",
-        isCanon: false,
-        originLabel: "Non-Canon",
-        tagline: "The sharp, self-aware Slytherin who pairs high ambition with real empathy and growth.",
-        summary: "You are driven and strategic like a Slytherin, yet emotionally honest enough to outgrow old pride.",
-        howYouMatch:
-          "You matched with Malfoid—the non-canon female version of Draco Malfoy (while every other character in this quiz is from the original Harry Potter books). Like Malfoid, you have all the ambition, sharp wit, and high standards of a Slytherin, but you pair them with much stronger wisdom, quiet courage, and genuine care for other people. You think for yourself instead of blindly copying what others expect.",
-        watchOut:
-          "Balancing your high standards with self-kindness is key—do not let perfectionism or pride stop you from letting trusted people in.",
-        traits: { bravery: 68, wisdom: 86, ambition: 88, loyalty: 72, rebellion: 64, empathy_growth: 84 },
       },
       {
         id: "luna_lovegood",
@@ -896,7 +1075,7 @@ Across the four thinking skills, your strongest area was ${strongestSkill}, show
       };
     });
 
-    // Compute normalized Euclidean similarity against all 15 characters
+    // Compute normalized Euclidean similarity against all 14 book-canon characters
     const maxDistance = 100 * Math.sqrt(HP_TRAITS_CONFIG.length);
     const ranked = CHARACTER_ROSTER.map((char) => {
       let sqSum = 0;
@@ -938,21 +1117,7 @@ Across the four thinking skills, your strongest area was ${strongestSkill}, show
 
     const strongestUserTrait = [...traits].sort((a, b) => b.score - a.score)[0];
 
-    const malfoidInTop3 = topMatches.some((m) => m.id === "malfoid" || !m.isCanon);
-
-    const canonNote = !best.char.isCanon
-      ? ` Secret Easter Egg unlocked! Malfoid is a hidden non-canon character in this quiz—a female version of Draco Malfoy who keeps Slytherin ambition and wit while adding sharper wisdom, empathy, and real growth.`
-      : malfoidInTop3
-      ? ` Secret Easter Egg unlocked: Malfoid (a hidden non-canon female version of Draco Malfoy with sharper wisdom, empathy, and growth) also landed in your Top 3 matches!`
-      : "";
-
-    const originTag = !best.char.isCanon
-      ? " • Secret Character (Non-Canon)"
-      : malfoidInTop3
-      ? ` • ${best.char.originLabel}`
-      : "";
-
-    const detailedAnalysis = `Your closest Harry Potter match is ${best.char.name} (${best.similarity}% match • ${best.char.house}${originTag}).${canonNote}
+    const detailedAnalysis = `Your closest Harry Potter match is ${best.char.name} (${best.similarity}% match • ${best.char.house}).
 
 ${best.char.howYouMatch} Your strongest trait overall is ${strongestUserTrait.name} (${strongestUserTrait.score}%), and your scores lined up most closely with ${best.char.name} on ${closestTraits[0].name} (you: ${closestTraits[0].userScore}% vs. ${best.char.name}: ${closestTraits[0].charScore}%) and ${closestTraits[1].name} (you: ${closestTraits[1].userScore}% vs. ${best.char.name}: ${closestTraits[1].charScore}%).
 
@@ -961,9 +1126,7 @@ ${best.char.watchOut} Your next closest matches were ${runnerUp1.name} (${runner
     return {
       testType,
       archetypeTitle: best.char.name,
-      archetypeSubtitle: !best.char.isCanon
-        ? `${best.char.house} • Secret Character (Non-Canon) — ${best.char.tagline}`
-        : `${best.char.house} — ${best.char.tagline}`,
+      archetypeSubtitle: `${best.char.house} — ${best.char.tagline}`,
       primaryMetricLabel: "Character Match",
       primaryMetricValue: `${best.similarity}%`,
       traits,

@@ -6,6 +6,7 @@ import { PsychometricResult, SurveySchemaDefinition } from "@/types/survey";
 import { IqBellCurve } from "./IqBellCurve";
 import { CognitiveRadarChart } from "./CognitiveRadarChart";
 import { OceanPentagramChart } from "./OceanPentagramChart";
+import { MbtiSpectrumChart } from "./MbtiSpectrumChart";
 import { MoralCartesianGrid } from "./MoralCartesianGrid";
 import { DarkTriadDeltaChart } from "./DarkTriadDeltaChart";
 import { HarryPotterMatchChart } from "./HarryPotterMatchChart";
@@ -38,7 +39,7 @@ export function TraitReportScreen({
   const [copiedShare, setCopiedShare] = useState(false);
 
   const handleShare = () => {
-    const text = `I just got my results for "${schema.title}"!\nMy Result Style: ${result.archetypeTitle}\nTake the test yourself at: ${window.location.origin}/s/${campaignSlug}`;
+    const text = `I just uncovered WhatKind of profile I scored on "${schema.title}"!\nMy Result Style: ${result.archetypeTitle}\nSee WhatKind you are at: ${window.location.origin}/s/${campaignSlug}`;
     if (navigator.share) {
       navigator.share({
         title: `${result.archetypeTitle} - ${schema.title}`,
@@ -67,7 +68,7 @@ export function TraitReportScreen({
         <div className="space-y-3 relative z-10">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-canvas-subtle border border-border text-xs font-semibold text-charcoal-700 shadow-warm-sm">
             <Sparkles className="h-3.5 w-3.5 text-primary" />
-            <span>Your Results Are Ready</span>
+            <span>Here&apos;s WhatKind You Are</span>
             <span className="text-charcoal-400">•</span>
             <span className="font-mono text-primary">{schema.title}</span>
           </div>
@@ -122,8 +123,20 @@ export function TraitReportScreen({
             </>
           )}
 
-          {/* 2. BIG FIVE (OCEAN) PERSONALITY: 5-Factor Harmonic Pentagram */}
-          {(result.testType === "big_five" || campaignSlug.includes("personality") || campaignSlug.includes("ocean")) && (
+          {/* 2. MBTI 16 PERSONALITIES OR LEGACY BIG FIVE */}
+          {(result.testType === "mbti_16" || campaignSlug.includes("mbti")) && (
+            <MbtiSpectrumChart
+              traits={result.traits}
+              mbtiCode={
+                typeof result.primaryMetricValue === "string"
+                  ? result.primaryMetricValue
+                  : undefined
+              }
+            />
+          )}
+          {(result.testType === "big_five" ||
+            campaignSlug.includes("big-five") ||
+            campaignSlug.includes("ocean")) && (
             <OceanPentagramChart traits={result.traits} />
           )}
 
@@ -154,6 +167,7 @@ export function TraitReportScreen({
           {!(
             result.testType === "cognitive_iq" ||
             result.iqScore !== undefined ||
+            result.testType === "mbti_16" ||
             result.testType === "big_five" ||
             result.testType === "moral_alignment" ||
             result.testType === "dark_triad" ||
@@ -222,7 +236,7 @@ export function TraitReportScreen({
             <div className="flex items-center gap-2 border-b border-border pb-3">
               <Brain className="h-4 w-4 text-terracotta" />
               <h3 className="text-base font-semibold text-charcoal-900">
-                What Your Results Mean
+                WhatKind of Pattern Is This? — Full Breakdown
               </h3>
             </div>
             <p className="text-sm text-charcoal-800 leading-relaxed whitespace-pre-line font-sans">

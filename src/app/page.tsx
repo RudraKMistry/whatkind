@@ -1,5 +1,8 @@
 import Link from "next/link";
-import { db } from "@/lib/db";
+import { getActiveCampaignSummaries } from "@/lib/campaigns-cache";
+import { getAuthenticatedRespondent, serializeClientProfile } from "@/lib/respondent-auth";
+import { DEFAULT_TC_VERSION } from "@/lib/terms";
+import { AuthPortalGate } from "@/components/auth/AuthPortalGate";
 import { ProfileHeaderButton } from "@/components/profile/ProfileHeaderButton";
 import { LatestResultButton } from "@/components/survey/LatestResultButton";
 import {
@@ -12,24 +15,32 @@ import {
   Award,
   Scale,
   Zap,
-  ShieldAlert,
 } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  // Query all active campaigns from the database
-  const activeCampaigns = await db.campaign.findMany({
-    where: { isActive: true },
-    orderBy: { createdAt: "desc" },
-    include: {
-      _count: {
-        select: { responses: true },
-      },
-    },
-  });
+  const authUser = await getAuthenticatedRespondent();
 
-  const getCategoryBadge = (category?: string, slug?: string) => {
+  if (!authUser) {
+    return <AuthPortalGate />;
+  }
+
+  if (!authUser.tosAccepted || authUser.tosVersion !== DEFAULT_TC_VERSION) {
+    return (
+      <AuthPortalGate
+        needsTermsOnly={true}
+        existingProfile={serializeClientProfile(authUser)}
+      />
+    );
+  }
+
+  const clientProfile = serializeClientProfile(authUser);
+
+  // Query cached active campaign summaries (lightweight metadata, zero heavy JSON payloads)
+  const activeCampaigns = await getActiveCampaignSummaries();
+
+  const getCategoryBadge = (category?: string) => {
     switch (category) {
       case "personality":
         return {
@@ -77,9 +88,9 @@ export default async function HomePage() {
         color: "bg-blue-500/10 text-blue-900 border-blue-300",
       };
     }
-    if (slug.includes("personality") || slug.includes("big-five") || testType === "big_five") {
+    if (slug.includes("mbti") || slug.includes("personality") || slug.includes("big-five") || testType === "mbti_16" || testType === "big_five") {
       return {
-        label: "5-Trait Personality Star Chart",
+        label: "16-Type Bipolar Spectrum & 4-Letter Matrix",
         color: "bg-amber-500/10 text-amber-900 border-amber-300",
       };
     }
@@ -114,21 +125,20 @@ export default async function HomePage() {
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60 pb-4">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-border bg-surface text-xs font-semibold text-charcoal-700 shadow-warm-sm">
             <span className="h-2 w-2 rounded-full bg-success animate-pulse" />
-            <span>Easy-to-Read Personality, Thinking & Values Quizzes</span>
+            <span>Not your average quiz — discover WhatKind of mind you&apos;re working with</span>
           </div>
-          <ProfileHeaderButton />
+          <ProfileHeaderButton initialProfile={clientProfile} />
         </div>
 
         {/* Editorial Hero Header */}
         <div className="text-center space-y-4 max-w-3xl mx-auto">
-
           <h1 className="text-4xl sm:text-5xl font-bold tracking-tight text-charcoal-900 font-sans leading-tight">
-            Simple Quizzes for Personality, Thinking & Values
+            Find Out Exactly WhatKind of Thinker, Feelers &amp; Wildcard You Are
           </h1>
 
           <p className="text-base sm:text-lg text-charcoal-700 leading-relaxed font-sans">
-            Take short quizzes about how you think, feel, and make choices. Get instant result badges,
-            easy-to-read charts comparing your score with other people, and a clear privacy agreement.
+            Short, sharp quizzes about how you think, feel, and make calls under pressure—built to decode
+            exactly WhatKind of blueprint drives your choices, with instant badges and clear charts.
           </p>
         </div>
 
@@ -138,7 +148,7 @@ export default async function HomePage() {
             <div className="flex items-center gap-2">
               <Award className="h-5 w-5 text-primary" />
               <h2 className="text-xl font-bold text-charcoal-900 font-sans">
-                Available Quizzes
+                Pick WhatKind of Quiz Calls to You
               </h2>
             </div>
             <span className="font-mono text-xs text-charcoal-500 font-medium">
@@ -148,25 +158,11 @@ export default async function HomePage() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {activeCampaigns.map((camp) => {
-              let parsedSchema: any = {};
-              try {
-                parsedSchema = JSON.parse(camp.schemaJson);
-              } catch {
-                parsedSchema = {};
-              }
-
-              const category = parsedSchema.category || "general";
-              const badge = getCategoryBadge(category, camp.slug);
-              const engineChip = getEngineChip(camp.slug, parsedSchema.testType);
+              const badge = getCategoryBadge(camp.category);
+              const engineChip = getEngineChip(camp.slug, camp.testType);
               const BadgeIcon = badge.icon;
-              const estMinutes = parsedSchema.estimatedMinutes || 3;
-
-              // Calculate total questions
-              const totalQuestions =
-                parsedSchema.steps?.reduce(
-                  (acc: number, s: any) => acc + (s.questions?.length || 0),
-                  0
-                ) || 10;
+              const estMinutes = camp.estimatedMinutes;
+              const totalQuestions = camp.questionCount;
 
               return (
                 <div
@@ -184,7 +180,7 @@ export default async function HomePage() {
 
                       <span className="inline-flex items-center gap-1 text-[11px] font-mono text-charcoal-500">
                         <BarChart3 className="h-3 w-3 text-primary" />
-                        {camp._count.responses} finished
+                        {camp.responseCount} finished
                       </span>
                     </div>
 
@@ -207,7 +203,7 @@ export default async function HomePage() {
                     </div>
                   </div>
 
-                  <div className="pt-3 border-t border-border/60 flex items-center justify-between">
+                  <div className="pt-3 border-t border-border/60 flex flex-wrap items-center justify-between gap-3">
                     <div className="flex items-center gap-3 text-xs text-charcoal-500 font-mono">
                       <span>{totalQuestions} questions</span>
                       <span>•</span>
@@ -223,7 +219,7 @@ export default async function HomePage() {
                         href={`/s/${camp.slug}`}
                         className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary hover:bg-primary-hover active:bg-primary-active text-white text-xs sm:text-sm font-semibold shadow-warm-sm transition-all hover:-translate-y-0.5"
                       >
-                        <span>Start Quiz</span>
+                        <span>See WhatKind</span>
                         <ArrowRight className="h-3.5 w-3.5" />
                       </Link>
                     </div>
@@ -239,34 +235,33 @@ export default async function HomePage() {
           <div className="rounded-tactile border border-border bg-surface p-5 shadow-warm-sm space-y-2">
             <div className="flex items-center gap-2 text-primary font-semibold text-sm">
               <Brain className="h-4 w-4" />
-              <span>Clear & Fair Questions</span>
+              <span>WhatKind of Questions?</span>
             </div>
             <p className="text-xs text-charcoal-700 leading-relaxed">
-              Simple 5-step agree/disagree scales, balanced questions to keep scores fair, and visual pattern puzzles.
+              Balanced 5-step scales, everyday dilemmas, and visual logic puzzles—zero textbook jargon.
             </p>
           </div>
 
           <div className="rounded-tactile border border-border bg-surface p-5 shadow-warm-sm space-y-2">
             <div className="flex items-center gap-2 text-primary font-semibold text-sm">
               <ShieldCheck className="h-4 w-4" />
-              <span>Locked Privacy Agreement</span>
+              <span>Our Kind of Privacy</span>
             </div>
             <p className="text-xs text-charcoal-700 leading-relaxed">
-              You review and agree to our simple privacy rules before seeing your results, saved with a unique security code.
+              One-time account &amp; agreement upfront, so every quiz after runs without extra interruptions.
             </p>
           </div>
 
           <div className="rounded-tactile border border-border bg-surface p-5 shadow-warm-sm space-y-2">
             <div className="flex items-center gap-2 text-primary font-semibold text-sm">
               <Award className="h-4 w-4" />
-              <span>Instant Results</span>
+              <span>Instant WhatKind Reveal</span>
             </div>
             <p className="text-xs text-charcoal-700 leading-relaxed">
-              Get your result type, score bars for each trait, and a clear everyday summary right away.
+              Unlock your archetype, trait breakdown, and clear everyday summary the second you finish.
             </p>
           </div>
         </div>
-
       </div>
     </main>
   );
