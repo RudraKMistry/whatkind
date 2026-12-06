@@ -39,7 +39,22 @@ function createPrismaClient() {
   const datasourceUrl = resolveDatabaseUrl(process.env.DATABASE_URL);
   const base = new PrismaClient({
     ...(datasourceUrl ? { datasourceUrl } : {}),
-    log: process.env.NODE_ENV === "development" ? ["warn", "error"] : ["error"],
+    log: [
+      { emit: "stdout", level: "warn" },
+      { emit: "event", level: "error" },
+    ],
+  });
+
+  base.$on("error", (e) => {
+    const msg = e.message ?? "";
+    if (
+      msg.includes("kind: Closed") ||
+      msg.includes("10054") ||
+      msg.includes("ConnectionReset")
+    ) {
+      return;
+    }
+    console.error("prisma:error", msg);
   });
 
   return base.$extends({
