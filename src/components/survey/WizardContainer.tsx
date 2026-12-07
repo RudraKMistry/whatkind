@@ -119,12 +119,17 @@ export function WizardContainer({
       try {
         const params = new URLSearchParams(window.location.search);
         if (params.get("view") === "latest") {
-          const latest = loadLatestResult(campaignSlug);
+          const initialStoredProfile = loadStoredProfile();
+          const latest = loadLatestResult(campaignSlug, initialStoredProfile?.profileToken);
           const hasEnrichedAnalysis =
             typeof latest?.result?.detailedAnalysis === "string" &&
             latest.result.detailedAnalysis.includes("\n\n");
+          const matchesActiveToken =
+            !latest?.profileToken ||
+            (initialStoredProfile?.profileToken != null &&
+              latest.profileToken === initialStoredProfile.profileToken);
 
-          if (latest && hasEnrichedAnalysis) {
+          if (latest && hasEnrichedAnalysis && matchesActiveToken) {
             if (!isCancelled) {
               setPsychometricResult(latest.result);
               setSubmissionReceipt({
@@ -162,11 +167,13 @@ export function WizardContainer({
               };
               const remoteEntry = data?.results?.[campaignSlug];
               if (remoteEntry && remoteEntry.referenceId) {
+                const activeProfile = loadStoredProfile() ?? storedProfile;
                 saveLatestResult(campaignSlug, {
                   result: remoteEntry.result,
                   referenceId: remoteEntry.referenceId,
                   consentedAt: remoteEntry.consentedAt,
                   tcChecksum: remoteEntry.tcChecksum,
+                  profileToken: activeProfile?.profileToken,
                 });
                 if (!isCancelled) {
                   setPsychometricResult(remoteEntry.result);
@@ -181,16 +188,23 @@ export function WizardContainer({
               }
             }
           } catch {
-            // Fall back gracefully to cached legacy result or draft below
+            // Fall back gracefully to cached result or draft below
           }
 
-          if (latest) {
+          const refreshedProfile = loadStoredProfile();
+          const fallbackLatest = loadLatestResult(campaignSlug, refreshedProfile?.profileToken);
+          if (
+            fallbackLatest &&
+            (!fallbackLatest.profileToken ||
+              (refreshedProfile?.profileToken != null &&
+                fallbackLatest.profileToken === refreshedProfile.profileToken))
+          ) {
             if (!isCancelled) {
-              setPsychometricResult(latest.result);
+              setPsychometricResult(fallbackLatest.result);
               setSubmissionReceipt({
-                referenceId: latest.referenceId,
-                consentedAt: latest.consentedAt,
-                tcChecksum: latest.tcChecksum,
+                referenceId: fallbackLatest.referenceId,
+                consentedAt: fallbackLatest.consentedAt,
+                tcChecksum: fallbackLatest.tcChecksum,
               });
               setIsLoaded(true);
             }
@@ -349,11 +363,13 @@ export function WizardContainer({
 
       // Success: Clear draft, cache latest result locally, and set receipt
       sessionStorage.removeItem(storageKey);
+      const activeProfileToken = profile?.profileToken ?? loadStoredProfile()?.profileToken;
       saveLatestResult(campaignSlug, {
         result: calculatedPsychometrics,
         referenceId,
         consentedAt,
         tcChecksum,
+        profileToken: activeProfileToken,
       });
       setPsychometricResult(calculatedPsychometrics);
       setSubmissionReceipt({

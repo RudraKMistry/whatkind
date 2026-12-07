@@ -279,7 +279,7 @@ export function DarkTriadDeltaChart({
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
         {DARK_AXES.map((axis) => {
           const score = scoresMap[axis.key] ?? 40;
-          const isElevated = score >= 66;
+          const isElevated = score >= 58;
 
           return (
             <div

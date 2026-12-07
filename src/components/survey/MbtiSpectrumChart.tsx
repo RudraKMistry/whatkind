@@ -90,13 +90,18 @@ export function MbtiSpectrumChart({ traits, mbtiCode }: MbtiSpectrumChartProps) 
 
       {/* 4 Bipolar Spectrum Tug-of-War Bars */}
       <div className="space-y-6">
-        {AXES.map((axis) => {
+        {AXES.map((axis, idx) => {
           const trait = traits.find((t) => t.key === axis.key);
           const firstScore = Math.max(0, Math.min(100, trait?.score ?? 50));
-          const leansLeft = firstScore >= 50;
+          const leansLeft =
+            firstScore > 50
+              ? true
+              : firstScore < 50
+                ? false
+                : activeType[idx] === axis.leftCode;
           const winnerPct = leansLeft
-            ? Math.max(51, firstScore)
-            : Math.max(51, 100 - firstScore);
+            ? Math.max(50, firstScore)
+            : Math.max(50, 100 - firstScore);
           const winnerLabel = leansLeft ? axis.leftLabel : axis.rightLabel;
           const markerPos = 100 - firstScore; // 0% = full Left (E/S/T/J), 100% = full Right (I/N/F/P)
 
@@ -126,7 +131,7 @@ export function MbtiSpectrumChart({ traits, mbtiCode }: MbtiSpectrumChartProps) 
                   style={{
                     backgroundColor: axis.accent,
                     opacity: 0.85,
-                    left: leansLeft ? `${markerPos}%` : "50%",
+                    left: leansLeft ? `${firstScore === 50 ? 46 : markerPos}%` : "50%",
                     width: `${Math.max(4, Math.abs(50 - markerPos))}%`,
                   }}
                 />

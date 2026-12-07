@@ -15,8 +15,8 @@ const CHOICE_INSIGHTS: Record<string, Record<string, string>> = {
     opt_d: "Intellectual pride; values competence, foresight, and hidden truth",
   },
   q_hp_s4: {
-    opt_a: "Outcome & opportunity-driven; willing to bet on timing and high-stakes luck",
-    opt_b: "High trust skepticism; fears being lied to or manipulated by people around them",
+    opt_a: "Outcome & opportunity-driven; willing to bet on timing and bold luck over caution",
+    opt_b: "High trust skepticism; prioritizes uncovering truth over interpersonal warmth",
     opt_c: "Carries lingering regret/emotional sting; seeks internal peace over confrontation",
     opt_d: "Boundary-pushing curiosity; drawn to insider access beyond normal rules",
   },
@@ -28,13 +28,13 @@ const CHOICE_INSIGHTS: Record<string, Record<string, string>> = {
   },
   q_hp_s7: {
     opt_a: "Recharges through safe intimacy, closeness, and low-pressure companionship",
-    opt_b: "Solitary processor; retreats into knowledge and self-control when overwhelmed",
-    opt_c: "Converts stress into self-reliance, defensive strength, and hyper-competence",
+    opt_b: "Solitary processor; retreats into knowledge and independence over group warmth",
+    opt_c: "Converts stress into defensive strength & competitive combat readiness over quiet empathy",
     opt_d: "Stress triggers escapism and a strong need for personal freedom from authority",
   },
   q_hp_s9: {
     opt_a: "Confrontational protector; willingly sacrifices social approval for loyal defense",
-    opt_b: "High verbal poise; uses sharp wit and social leverage to defuse/win conflict",
+    opt_b: "High verbal poise; uses sharp, detached wit to turn the laugh without warm diplomacy",
     opt_c: "Quiet de-escalator; prioritizes emotional comfort over public ego battles",
     opt_d: "Status-preserving; avoids risking social standing even when peers are mocked",
   },
@@ -113,6 +113,11 @@ const LIKERT_INSIGHTS: Record<
     low: "Quiet observer; waits for others to start group conversation",
     neutral: "Situational conversationalist; breaks the ice occasionally",
   },
+  q_mbti_ei4: {
+    high: "Introverted recharge (I); chooses solo evening downtime over social meetups",
+    low: "Extraverted recharge (E); prefers social meetups over solo evening downtime",
+    neutral: "Alternates between solo downtime and social evenings",
+  },
   q_mbti_ei6: {
     high: "Low-key socializer; prefers intimate one-on-one time or solitude over big crowds",
     low: "Crowd-energized; prefers bustling group gatherings over quiet nights",
@@ -124,9 +129,9 @@ const LIKERT_INSIGHTS: Record<
     neutral: "Balanced need for solo recovery and social plans",
   },
   q_mbti_sn2: {
-    high: "Pattern-scanning forward thinker; instinctively anticipates ripple effects & subtext",
-    low: "Step-by-step executor; anchors directly on concrete instructions in front of them",
-    neutral: "Balances immediate step execution with big-picture awareness",
+    high: "Big-picture explorer (N); prefers brainstorming broad themes and possibilities before logistics",
+    low: "Concrete planner (S); prefers locking down specific logistics before broad brainstorming",
+    neutral: "Balances big-picture possibilities with practical logistics",
   },
   q_mbti_sn3: {
     high: "Concrete observer; recalls tangible details (colors, layouts, exact words) vividly",
@@ -134,14 +139,29 @@ const LIKERT_INSIGHTS: Record<
     neutral: "Balances concrete recall with big-picture impressions",
   },
   q_mbti_sn5: {
-    high: "Pragmatic realist; strongly prefers concrete facts over abstract speculation",
-    low: "Abstract thinker; energized by hypothetical debates and conceptual exploration",
-    neutral: "Grounded curiosity; engages with big ideas when tied to real outcomes",
+    high: "Grounded realist (S); prefers real-life experiences and current events over hypotheticals",
+    low: "Conceptual conversationalist (N); drawn to hypothetical 'what if' scenarios over routine topics",
+    neutral: "Enjoys both grounded real-life topics and occasional hypotheticals",
+  },
+  q_mbti_sn6: {
+    high: "Intuitive forecaster (N); trusts directional hunches before all concrete facts are settled",
+    low: "Fact-anchored observer (S); waits for concrete facts rather than trusting early hunches",
+    neutral: "Pairs directional hunches with concrete verification",
+  },
+  q_mbti_sn8: {
+    high: "Novelty-driven improver (N); prefers inventing new approaches over refining proven routines",
+    low: "Proven-method refiner (S); prefers perfecting reliable methods over reinventing them",
+    neutral: "Balances proven methods with selective experimentation",
+  },
+  q_mbti_tf1: {
+    high: "Criteria-driven decider (T); relies on consistent principles over personal feelings in tough calls",
+    low: "Values-driven decider (F); weighs personal feelings ahead of rigid criteria in tough calls",
+    neutral: "Balances consistent criteria with interpersonal impact",
   },
   q_mbti_tf2: {
-    high: "Emotionally permeable listener; absorbs others' emotional intensity quickly",
-    low: "Emotionally detached listener; stays cool and analytical around others' drama",
-    neutral: "Measured empathy; listens supportively without over-absorbing tension",
+    high: "Empathy-first listener (F); leads with emotional validation and comfort before problem-solving",
+    low: "Solution-first listener (T); leads with calm analysis and troubleshooting over emotional mirroring",
+    neutral: "Blends emotional validation with practical analysis when supporting friends",
   },
   q_mbti_tf3: {
     high: "Principle-first arbiter; weighs agreed rules and logic ahead of hurt feelings in disputes",
@@ -153,20 +173,30 @@ const LIKERT_INSIGHTS: Record<
     low: "People-first evaluator; considers human impact before technical mechanics",
     neutral: "Weighs practical mechanics alongside interpersonal impact",
   },
+  q_mbti_tf7: {
+    high: "Candid communicator (T); prefers straightforward, concise feedback over softened framing",
+    low: "Tact-first communicator (F); wraps feedback in gentle reassurance over blunt brevity",
+    neutral: "Adjusts feedback directness to the person and stakes",
+  },
   q_mbti_jp2: {
     high: "Spontaneous scheduler; prefers open weekends and in-the-moment choices",
     low: "Advance planner; prefers locking in plans days ahead",
     neutral: "Mixes loose advance structure with spontaneous room",
   },
   q_mbti_jp4: {
-    high: "High friction tolerance for shifting plans; adapts smoothly without attachment to prior agreements",
-    low: "Expectation-anchored; feels clear internal friction when agreed plans shift last minute",
-    neutral: "Adaptable within reason; handles minor detours without losing stride",
+    high: "Spontaneous explorer (P); prefers following in-the-moment curiosity over fixed itineraries",
+    low: "Structured traveler (J); prefers following a planned itinerary over winging it",
+    neutral: "Mixes a light itinerary with spontaneous detours",
   },
   q_mbti_jp5: {
     high: "Methodical organizer; naturally breaks goals into step-by-step checklists upfront",
     low: "Organic improvisor; dives into goals without pre-built checklists",
     neutral: "Uses light checklists for complex goals",
+  },
+  q_mbti_jp6: {
+    high: "Emergent builder (P); discovers project structure dynamically rather than pre-mapping milestones",
+    low: "Milestone architect (J); maps out clear milestones before starting open-ended projects",
+    neutral: "Uses loose milestones while leaving room for structure to evolve",
   },
   // Moral Alignment upgraded projective items (10)
   q_order_2: {
@@ -235,10 +265,20 @@ const LIKERT_INSIGHTS: Record<
     low: "Open-book negotiator; avoids mining personal insecurities for tactical advantage",
     neutral: "Observant listener; notices cues without systematically weaponizing them",
   },
+  q_dt_n2: {
+    high: "Low status ego (low Narc); indifferent to titles and special recognition when work goes well",
+    low: "High status sensitivity (high Narc); expects visible titles, status symbols, and special recognition",
+    neutral: "Appreciates fair credit without strong fixation on status symbols",
+  },
   q_dt_p2: {
     high: "Reckless thrill-seeking; pushes limits even when warned others could get hurt",
     low: "Cautious & harm-aware; avoids reckless risks when others' safety is warned",
     neutral: "Moderate risk tolerance without disregarding warnings of harm",
+  },
+  q_dt_m4: {
+    high: "Merit-focused independence (low Mach); prefers advancing on own work over courting powerful leverage",
+    low: "Power-network strategist (high Mach); actively prioritizes winning over influential figures for leverage",
+    neutral: "Balances independent work with selective relationship-building",
   },
   q_dt_n4: {
     high: "Grandiose superiority belief; views self as more gifted and destined than ordinary peers",
@@ -249,6 +289,11 @@ const LIKERT_INSIGHTS: Record<
     high: "Vindictive retaliation drive; ensures anyone who crosses them pays for it",
     low: "Low vindictiveness; releases slights without pursuing payback",
     neutral: "Guarded boundary-setter without active retaliation",
+  },
+  q_dt_p5: {
+    high: "Conflict-averse empathy (low Psych); drained by heated conflict and chaos",
+    low: "High chaos comfort (high Psych); unfazed by heated arguments, conflict, and tension",
+    neutral: "Tolerates occasional disagreement without seeking out chaos",
   },
   q_dt_m5: {
     high: "Purely extractive networking; stays close to disliked people solely to use them later",

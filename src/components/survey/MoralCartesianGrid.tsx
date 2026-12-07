@@ -21,20 +21,20 @@ interface QuadrantDef {
 }
 
 const NINE_ALIGNMENTS: QuadrantDef[] = [
-  // Top Row (Good: yRange [0.60, 1])
-  { id: "cg", name: "Free-Spirited & Kind (Chaotic Good)", shortCode: "CG", xRange: [0, 0.40], yRange: [0.60, 1], color: "#10B981", description: "Follows your own heart to do what is right, even if it bends rules or traditions." },
-  { id: "ng", name: "Balanced & Kind (Neutral Good)", shortCode: "NG", xRange: [0.40, 0.60], yRange: [0.60, 1], color: "#059669", description: "Focuses on helping others in the best way possible, without leaning strongly toward strict rules or total freedom." },
-  { id: "lg", name: "Rule-Following & Kind (Lawful Good)", shortCode: "LG", xRange: [0.60, 1], yRange: [0.60, 1], color: "#D97706", description: "Tries to do the right thing while respecting rules, fairness, promises, and duty." },
+  // Top Row (Good: yRange [0.57, 1])
+  { id: "cg", name: "Free-Spirited & Kind (Chaotic Good)", shortCode: "CG", xRange: [0, 0.43], yRange: [0.57, 1], color: "#10B981", description: "Follows your own heart to do what is right, even if it bends rules or traditions." },
+  { id: "ng", name: "Balanced & Kind (Neutral Good)", shortCode: "NG", xRange: [0.43, 0.57], yRange: [0.57, 1], color: "#059669", description: "Focuses on helping others in the best way possible, without leaning strongly toward strict rules or total freedom." },
+  { id: "lg", name: "Rule-Following & Kind (Lawful Good)", shortCode: "LG", xRange: [0.57, 1], yRange: [0.57, 1], color: "#D97706", description: "Tries to do the right thing while respecting rules, fairness, promises, and duty." },
 
-  // Middle Row (Neutral: yRange [0.40, 0.60])
-  { id: "cn", name: "Free-Spirited & Neutral (Chaotic Neutral)", shortCode: "CN", xRange: [0, 0.40], yRange: [0.40, 0.60], color: "#6366F1", description: "Puts personal freedom first and acts on instinct without feeling tied to rules or big moral causes." },
-  { id: "tn", name: "Balanced Middle Ground (True Neutral)", shortCode: "TN", xRange: [0.40, 0.60], yRange: [0.40, 0.60], color: "#64748B", description: "Takes things as they come without a strong pull toward strict rules, rebellion, pure giving, or pure selfishness." },
-  { id: "ln", name: "Rule-Following & Neutral (Lawful Neutral)", shortCode: "LN", xRange: [0.60, 1], yRange: [0.40, 0.60], color: "#2563EB", description: "Values rules, order, tradition, and keeping your word above personal feelings." },
+  // Middle Row (Neutral: yRange [0.43, 0.57])
+  { id: "cn", name: "Free-Spirited & Neutral (Chaotic Neutral)", shortCode: "CN", xRange: [0, 0.43], yRange: [0.43, 0.57], color: "#6366F1", description: "Puts personal freedom first and acts on instinct without feeling tied to rules or big moral causes." },
+  { id: "tn", name: "Balanced Middle Ground (True Neutral)", shortCode: "TN", xRange: [0.43, 0.57], yRange: [0.43, 0.57], color: "#64748B", description: "Takes things as they come without a strong pull toward strict rules, rebellion, pure giving, or pure selfishness." },
+  { id: "ln", name: "Rule-Following & Neutral (Lawful Neutral)", shortCode: "LN", xRange: [0.57, 1], yRange: [0.43, 0.57], color: "#2563EB", description: "Values rules, order, tradition, and keeping your word above personal feelings." },
 
-  // Bottom Row (Evil: yRange [0, 0.40])
-  { id: "ce", name: "Rule-Breaking & Self-First (Chaotic Evil)", shortCode: "CE", xRange: [0, 0.40], yRange: [0, 0.40], color: "#BE123C", description: "Acts on strong impulses and puts personal gain or anger ahead of both rules and other people." },
-  { id: "ne", name: "Practical & Self-First (Neutral Evil)", shortCode: "NE", xRange: [0.40, 0.60], yRange: [0, 0.40], color: "#9F1239", description: "Looks out for yourself first and does whatever works best for you, with or without rules." },
-  { id: "le", name: "Rule-Following & Self-First (Lawful Evil)", shortCode: "LE", xRange: [0.60, 1], yRange: [0, 0.40], color: "#831843", description: "Uses rules, systems, and structure carefully to get what you want for yourself." },
+  // Bottom Row (Evil: yRange [0, 0.43])
+  { id: "ce", name: "Rule-Breaking & Self-First (Chaotic Evil)", shortCode: "CE", xRange: [0, 0.43], yRange: [0, 0.43], color: "#BE123C", description: "Acts on strong impulses and puts personal gain or anger ahead of both rules and other people." },
+  { id: "ne", name: "Practical & Self-First (Neutral Evil)", shortCode: "NE", xRange: [0.43, 0.57], yRange: [0, 0.43], color: "#9F1239", description: "Looks out for yourself first and does whatever works best for you, with or without rules." },
+  { id: "le", name: "Rule-Following & Self-First (Lawful Evil)", shortCode: "LE", xRange: [0.57, 1], yRange: [0, 0.43], color: "#831843", description: "Uses rules, systems, and structure carefully to get what you want for yourself." },
 ];
 
 export function MoralCartesianGrid({
@@ -61,7 +61,7 @@ export function MoralCartesianGrid({
   const targetX = gridLeft + (Math.max(0, Math.min(100, orderScore)) / 100) * gridWidth;
   const targetY = gridBottom - (Math.max(0, Math.min(100, moralScore)) / 100) * gridHeight;
 
-  // Active Quadrant identification synchronized with scoring thresholds (<=40, 41-59, >=60)
+  // Active Quadrant identification synchronized with scoring thresholds (<=43, 44-56, >=57)
   const activeQuadrant = useMemo(() => {
     if (alignmentTitle) {
       const normalizedTitle = alignmentTitle.trim().toLowerCase();
@@ -74,8 +74,8 @@ export function MoralCartesianGrid({
       if (byTitle) return byTitle;
     }
 
-    const lawChar = orderScore >= 60 ? "l" : orderScore <= 40 ? "c" : "n";
-    const moralChar = moralScore >= 60 ? "g" : moralScore <= 40 ? "e" : "n";
+    const lawChar = orderScore >= 57 ? "l" : orderScore <= 43 ? "c" : "n";
+    const moralChar = moralScore >= 57 ? "g" : moralScore <= 43 ? "e" : "n";
     const targetId = lawChar === "n" && moralChar === "n" ? "tn" : `${lawChar}${moralChar}`;
 
     return (

@@ -1,6 +1,32 @@
 import assert from "assert";
+import fs from "node:fs";
+import path from "node:path";
+import { createRequire } from "node:module";
 import { calculatePsychometrics } from "../src/lib/scoring.ts";
 import { PrismaClient } from "@prisma/client";
+
+const require = createRequire(import.meta.url);
+const ts = require("typescript");
+
+function loadSeedSchemas() {
+  const seedPath = path.resolve(process.cwd(), "prisma/seed.ts");
+  const raw = fs.readFileSync(seedPath, "utf8");
+  const mainIdx = raw.indexOf("async function main()");
+  assert(mainIdx > 0, "Could not locate main() in prisma/seed.ts");
+  const body = raw
+    .slice(0, mainIdx)
+    .replace(/^import .*$/gm, "")
+    .replace(/^const prisma = new PrismaClient\(\);$/gm, "")
+    .concat(
+      "\nreturn { MBTI_16_SCHEMA, COGNITIVE_IQ_SCHEMA, MORAL_ALIGNMENT_SCHEMA, DARK_TRIAD_SCHEMA, HARRY_POTTER_SCHEMA };"
+    );
+  const transpiled = ts.transpileModule(body, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  });
+  return new Function(transpiled.outputText)();
+}
+
+const SEED_SCHEMAS = loadSeedSchemas();
 
 console.log("=== RUNNING ADVANCED PSYCHOMETRIC & COGNITIVE SCORING VERIFICATION ===");
 
@@ -108,7 +134,62 @@ function assertRichNarrative(res, label) {
     testedTypes++;
   }
   assert.strictEqual(testedTypes, 16, "Must verify all 16 MBTI personality types");
-  console.log("✔ Verified reverse-keyed scoring & all 16 MBTI Personalities archetypes");
+
+  // Exact-50% symmetric tie-break & non-clamped 50% display against real 32-item MBTI_16_SCHEMA
+  const mbtiSeed = SEED_SCHEMAS.MBTI_16_SCHEMA;
+  for (const constVal of [1, 2, 3, 4, 5, null]) {
+    const constAns = {};
+    if (constVal !== null) {
+      for (const s of mbtiSeed.steps) {
+        for (const q of s.questions) constAns[q.id] = constVal;
+      }
+    }
+    const tieRes = calculatePsychometrics(mbtiSeed, constAns);
+    assert.strictEqual(
+      tieRes.primaryMetricValue,
+      "ENTP",
+      `Exact 50% constant (${constVal}) tie must resolve symmetrically to ENTP, got ${tieRes.primaryMetricValue}`
+    );
+    for (const tr of tieRes.traits) {
+      assert.strictEqual(tr.score, 50, `Constant (${constVal}) axis ${tr.key} must score 50%`);
+    }
+    assert(
+      tieRes.detailedAnalysis.includes("at 50%"),
+      `Constant (${constVal}) detailedAnalysis must display honest 50% without clamping`
+    );
+    assert(
+      !tieRes.detailedAnalysis.includes("at 51%"),
+      `Constant (${constVal}) detailedAnalysis must NOT clamp 50% to 51%`
+    );
+  }
+
+  // Weighted core-item subscore tie-breaking when raw axis average is exactly 3.0 (50%)
+  const tieCoreFirst = {};
+  const tieCoreSecond = {};
+  for (const s of mbtiSeed.steps) {
+    for (const q of s.questions) {
+      tieCoreFirst[q.id] = 3;
+      tieCoreSecond[q.id] = 3;
+    }
+  }
+  // ei1, ei3 are 1.25x core tie-break items; ei5, ei7 are 1.0x items -> sum remains 24 (score=50)
+  tieCoreFirst.q_mbti_ei1 = 5;
+  tieCoreFirst.q_mbti_ei3 = 5;
+  tieCoreFirst.q_mbti_ei5 = 1;
+  tieCoreFirst.q_mbti_ei7 = 1;
+  const resCoreFirst = calculatePsychometrics(mbtiSeed, tieCoreFirst);
+  assert.strictEqual(resCoreFirst.traits.find((t) => t.key === "ei").score, 50);
+  assert.strictEqual(resCoreFirst.primaryMetricValue[0], "E", "Positive core-item tie-break must pick E at 50%");
+
+  tieCoreSecond.q_mbti_ei1 = 1;
+  tieCoreSecond.q_mbti_ei3 = 1;
+  tieCoreSecond.q_mbti_ei5 = 5;
+  tieCoreSecond.q_mbti_ei7 = 5;
+  const resCoreSecond = calculatePsychometrics(mbtiSeed, tieCoreSecond);
+  assert.strictEqual(resCoreSecond.traits.find((t) => t.key === "ei").score, 50);
+  assert.strictEqual(resCoreSecond.primaryMetricValue[0], "I", "Negative core-item tie-break must pick I at 50%");
+
+  console.log("✔ Verified reverse-keyed scoring, all 16 MBTI archetypes, & exact-50% symmetric tie-break");
 }
 
 // Legacy Big Five compatibility check (brief)
@@ -318,7 +399,38 @@ function assertRichNarrative(res, label) {
   assertRichNarrative(maxRes, "Cognitive IQ Ceiling");
   assertRichNarrative(minRes, "Cognitive IQ Low Bound");
 
-  console.log(`✔ Calibrated 36-item IQ verified via calculatePsychometrics (Median: IQ ${medRes.iqScore} ± ${medRes.sem}, Superior: IQ ${supRes.iqScore} ± ${supRes.sem}, Ceiling: IQ ${maxRes.iqScore} ± ${maxRes.sem})`);
+  // Direct verification on prisma/seed.ts COGNITIVE_IQ_SCHEMA: exact 9/36 per opt_a..opt_d
+  const iqSeed = SEED_SCHEMAS.COGNITIVE_IQ_SCHEMA;
+  const iqSeedQuestions = iqSeed.steps.flatMap((s) => s.questions);
+  assert.strictEqual(iqSeedQuestions.length, 36, "Seed IQ schema must have 36 questions");
+  const slotCounts = { opt_a: 0, opt_b: 0, opt_c: 0, opt_d: 0 };
+  for (const q of iqSeedQuestions) {
+    assert(q.correctOptionId in slotCounts, `Unexpected IQ correctOptionId: ${q.correctOptionId}`);
+    slotCounts[q.correctOptionId]++;
+  }
+  assert.deepStrictEqual(
+    slotCounts,
+    { opt_a: 9, opt_b: 9, opt_c: 9, opt_d: 9 },
+    "Cognitive IQ correct keys must be balanced exactly 9/36 per opt_a..opt_d"
+  );
+  for (const optId of ["opt_a", "opt_b", "opt_c", "opt_d"]) {
+    const straightAnswers = {};
+    for (const q of iqSeedQuestions) straightAnswers[q.id] = optId;
+    const straightRes = calculatePsychometrics(iqSeed, straightAnswers);
+    assert.strictEqual(straightRes.iqScore, 75, `Straight-lining ${optId} (9/36) must yield IQ 75, got ${straightRes.iqScore}`);
+    assert(
+      straightRes.detailedAnalysis.includes("(9/36 total puzzles solved)"),
+      `Straight-lining ${optId} must solve exactly 9/36 puzzles`
+    );
+  }
+  const q1 = iqSeedQuestions.find((q) => q.id === "q_iq_1");
+  const q1Correct = q1.options.find((o) => o.id === q1.correctOptionId);
+  assert(q1Correct.label.includes("4/4") && !q1.puzzleClue.includes("4/4"), "q_iq_1 must progress to 4/4 without repeating the answer in puzzleClue");
+  const q36 = iqSeedQuestions.find((q) => q.id === "q_iq_36");
+  const q36Correct = q36.options.find((o) => o.id === q36.correctOptionId);
+  assert(!q36.puzzleClue.includes(q36Correct.label), "q_iq_36 puzzleClue must not contain the exact correct option label verbatim");
+
+  console.log(`✔ Calibrated 36-item IQ & balanced 9/36 option slots verified (Median: IQ ${medRes.iqScore} ± ${medRes.sem}, Superior: IQ ${supRes.iqScore} ± ${supRes.sem}, Ceiling: IQ ${maxRes.iqScore} ± ${maxRes.sem})`);
 }
 
 // ============================================================================
@@ -385,26 +497,26 @@ function assertRichNarrative(res, label) {
     assertRichNarrative(res, `Moral Alignment ${t.expectedTitle}`);
   }
 
-  // Threshold Boundary Verifications: <=40, 41-59, >=60
-  const b1 = calculatePsychometrics(moralSchema, makeMoralAnswers(40, 40));
-  assert.strictEqual(b1.archetypeTitle, "Rule-Breaking & Self-First (Chaotic Evil)", "Boundary (40, 40) must resolve to Chaotic Evil");
+  // Threshold Boundary Verifications: <=43, 44-56, >=57
+  const b1 = calculatePsychometrics(moralSchema, makeMoralAnswers(43, 43));
+  assert.strictEqual(b1.archetypeTitle, "Rule-Breaking & Self-First (Chaotic Evil)", "Boundary (43, 43) must resolve to Chaotic Evil");
 
-  const b2 = calculatePsychometrics(moralSchema, makeMoralAnswers(41, 41));
-  assert.strictEqual(b2.archetypeTitle, "Balanced Middle Ground (True Neutral)", "Boundary (41, 41) must resolve to True Neutral");
+  const b2 = calculatePsychometrics(moralSchema, makeMoralAnswers(44, 44));
+  assert.strictEqual(b2.archetypeTitle, "Balanced Middle Ground (True Neutral)", "Boundary (44, 44) must resolve to True Neutral");
 
-  const b3 = calculatePsychometrics(moralSchema, makeMoralAnswers(59, 59));
-  assert.strictEqual(b3.archetypeTitle, "Balanced Middle Ground (True Neutral)", "Boundary (59, 59) must resolve to True Neutral");
+  const b3 = calculatePsychometrics(moralSchema, makeMoralAnswers(56, 56));
+  assert.strictEqual(b3.archetypeTitle, "Balanced Middle Ground (True Neutral)", "Boundary (56, 56) must resolve to True Neutral");
 
-  const b4 = calculatePsychometrics(moralSchema, makeMoralAnswers(60, 60));
-  assert.strictEqual(b4.archetypeTitle, "Rule-Following & Kind (Lawful Good)", "Boundary (60, 60) must resolve to Lawful Good");
+  const b4 = calculatePsychometrics(moralSchema, makeMoralAnswers(57, 57));
+  assert.strictEqual(b4.archetypeTitle, "Rule-Following & Kind (Lawful Good)", "Boundary (57, 57) must resolve to Lawful Good");
 
-  const b5 = calculatePsychometrics(moralSchema, makeMoralAnswers(60, 40));
-  assert.strictEqual(b5.archetypeTitle, "Rule-Following & Self-First (Lawful Evil)", "Boundary (60, 40) must resolve to Lawful Evil (The Strict Controller)");
+  const b5 = calculatePsychometrics(moralSchema, makeMoralAnswers(57, 43));
+  assert.strictEqual(b5.archetypeTitle, "Rule-Following & Self-First (Lawful Evil)", "Boundary (57, 43) must resolve to Lawful Evil (The Strict Controller)");
 
-  const b6 = calculatePsychometrics(moralSchema, makeMoralAnswers(40, 60));
-  assert.strictEqual(b6.archetypeTitle, "Free-Spirited & Kind (Chaotic Good)", "Boundary (40, 60) must resolve to Chaotic Good");
+  const b6 = calculatePsychometrics(moralSchema, makeMoralAnswers(43, 57));
+  assert.strictEqual(b6.archetypeTitle, "Free-Spirited & Kind (Chaotic Good)", "Boundary (43, 57) must resolve to Chaotic Good");
 
-  // Verify MoralCartesianGrid activeQuadrant synchronization logic
+  // Verify MoralCartesianGrid activeQuadrant synchronization logic (<=43, 44-56, >=57)
   const resolveGridActiveQuadrant = (orderScore, moralScore, alignmentTitle) => {
     const NINE_ALIGNMENTS = [
       { id: "cg", name: "Free-Spirited & Kind (Chaotic Good)", shortCode: "CG" },
@@ -427,19 +539,19 @@ function assertRichNarrative(res, label) {
       );
       if (match) return match.name;
     }
-    const lawChar = orderScore >= 60 ? "l" : orderScore <= 40 ? "c" : "n";
-    const moralChar = moralScore >= 60 ? "g" : moralScore <= 40 ? "e" : "n";
+    const lawChar = orderScore >= 57 ? "l" : orderScore <= 43 ? "c" : "n";
+    const moralChar = moralScore >= 57 ? "g" : moralScore <= 43 ? "e" : "n";
     const targetId = lawChar === "n" && moralChar === "n" ? "tn" : `${lawChar}${moralChar}`;
     return (NINE_ALIGNMENTS.find((q) => q.id === targetId) || NINE_ALIGNMENTS[4]).name;
   };
 
-  assert.strictEqual(resolveGridActiveQuadrant(60, 60), "Rule-Following & Kind (Lawful Good)", "Grid at (60, 60) must resolve to Lawful Good");
-  assert.strictEqual(resolveGridActiveQuadrant(40, 40), "Rule-Breaking & Self-First (Chaotic Evil)", "Grid at (40, 40) must resolve to Chaotic Evil");
-  assert.strictEqual(resolveGridActiveQuadrant(60, 40), "Rule-Following & Self-First (Lawful Evil)", "Grid at (60, 40) must resolve to Lawful Evil");
-  assert.strictEqual(resolveGridActiveQuadrant(40, 60), "Free-Spirited & Kind (Chaotic Good)", "Grid at (40, 60) must resolve to Chaotic Good");
+  assert.strictEqual(resolveGridActiveQuadrant(57, 57), "Rule-Following & Kind (Lawful Good)", "Grid at (57, 57) must resolve to Lawful Good");
+  assert.strictEqual(resolveGridActiveQuadrant(43, 43), "Rule-Breaking & Self-First (Chaotic Evil)", "Grid at (43, 43) must resolve to Chaotic Evil");
+  assert.strictEqual(resolveGridActiveQuadrant(57, 43), "Rule-Following & Self-First (Lawful Evil)", "Grid at (57, 43) must resolve to Lawful Evil");
+  assert.strictEqual(resolveGridActiveQuadrant(43, 57), "Free-Spirited & Kind (Chaotic Good)", "Grid at (43, 57) must resolve to Chaotic Good");
   assert.strictEqual(resolveGridActiveQuadrant(50, 50), "Balanced Middle Ground (True Neutral)", "Grid at (50, 50) must resolve to True Neutral");
-  assert.strictEqual(resolveGridActiveQuadrant(59, 41), "Balanced Middle Ground (True Neutral)", "Grid at (59, 41) must resolve to True Neutral");
-  assert.strictEqual(resolveGridActiveQuadrant(60, 40, "Rule-Following & Self-First (Lawful Evil)"), "Rule-Following & Self-First (Lawful Evil)", "Grid with alignmentTitle must resolve Lawful Evil");
+  assert.strictEqual(resolveGridActiveQuadrant(56, 44), "Balanced Middle Ground (True Neutral)", "Grid at (56, 44) must resolve to True Neutral");
+  assert.strictEqual(resolveGridActiveQuadrant(57, 43, "Rule-Following & Self-First (Lawful Evil)"), "Rule-Following & Self-First (Lawful Evil)", "Grid with alignmentTitle must resolve Lawful Evil");
 
   // Legacy Schema Key Backward-Compatibility Test (lawful_chaotic, good_evil)
   const legacySchema = {
@@ -458,7 +570,7 @@ function assertRichNarrative(res, label) {
   assert.strictEqual(legRes.archetypeTitle, "Rule-Following & Self-First (Lawful Evil)", "Legacy keys must resolve accurately");
 
   console.log(`✔ All 9 Moral Alignment archetypes resolved with unique titles & distinct evil profiles`);
-  console.log(`✔ Synchronized boundary thresholds (<=40, 41-59, >=60) & legacy key backward-compatibility verified`);
+  console.log(`✔ Synchronized boundary thresholds (<=43, 44-56, >=57) & legacy key backward-compatibility verified`);
 }
 
 // ============================================================================
@@ -522,22 +634,36 @@ function assertRichNarrative(res, label) {
     assertRichNarrative(res, `Dark Triad ${t.expectedTitle}`);
   }
 
-  // Exact Elevation Threshold Verification (Elevated >= 60%, Low <= 35%)
-  const bLow = calculatePsychometrics(dtSchema, makeDtAnswers(35, 35, 35));
-  assert.strictEqual(bLow.archetypeTitle, "The Open & Caring Helper", "Scores of (35, 35, 35) must be The Open & Caring Helper");
+  // Exact Elevation Threshold Verification (Elevated >= 58%, Low <= 40%)
+  const bLow = calculatePsychometrics(dtSchema, makeDtAnswers(40, 40, 40));
+  assert.strictEqual(bLow.archetypeTitle, "The Open & Caring Helper", "Scores of (40, 40, 40) must be The Open & Caring Helper");
 
-  const bMid = calculatePsychometrics(dtSchema, makeDtAnswers(36, 36, 36));
-  assert.strictEqual(bMid.archetypeTitle, "The Balanced Realist", "Scores of (36, 36, 36) must be The Balanced Realist");
+  const bMid = calculatePsychometrics(dtSchema, makeDtAnswers(41, 41, 41));
+  assert.strictEqual(bMid.archetypeTitle, "The Balanced Realist", "Scores of (41, 41, 41) must be The Balanced Realist");
 
-  const bSingleElevated = calculatePsychometrics(dtSchema, makeDtAnswers(60, 50, 50));
-  assert.strictEqual(bSingleElevated.archetypeTitle, "The Quiet Planner", "Mach 60% with others <60 must be The Quiet Planner");
+  const bPreElevated = calculatePsychometrics(dtSchema, makeDtAnswers(57, 57, 57));
+  assert.strictEqual(bPreElevated.archetypeTitle, "The Balanced Realist", "Scores of (57, 57, 57) must be The Balanced Realist");
+
+  const bSingleElevated = calculatePsychometrics(dtSchema, makeDtAnswers(58, 50, 50));
+  assert.strictEqual(bSingleElevated.archetypeTitle, "The Quiet Planner", "Mach 58% with others <58 must be The Quiet Planner");
+
+  const bAllElevated = calculatePsychometrics(dtSchema, makeDtAnswers(58, 58, 58));
+  assert.strictEqual(bAllElevated.archetypeTitle, "The Bold Power-Seeker", "Scores of (58, 58, 58) must be The Bold Power-Seeker");
+
+  // Verify prisma/seed.ts DARK_TRIAD_SCHEMA has 5 forward / 4 reverse items per trait
+  const dtSeedQs = SEED_SCHEMAS.DARK_TRIAD_SCHEMA.steps.flatMap((s) => s.questions);
+  for (const t of traits) {
+    const tqs = dtSeedQs.filter((q) => q.traitKey === t);
+    assert.strictEqual(tqs.length, 9, `Dark Triad ${t} must have 9 items`);
+    assert.strictEqual(tqs.filter((q) => q.isReverse === true).length, 4, `Dark Triad ${t} must have 4 reverse items (5 fwd / 4 rev)`);
+  }
 
   console.log(`✔ All 9 vectors in the Dark Triad Elevation Typology Matrix verified via production calculatePsychometrics`);
-  console.log(`✔ SD3 33% reverse keying & subclinical threshold bounds verified`);
+  console.log(`✔ SD3 5 fwd / 4 rev keying & calibrated threshold bounds (<=40 / >=58) verified`);
 }
 
 // ============================================================================
-// TEST 5: Live Database Schema Verification (dev.db)
+// TEST 5: Live Database Schema Verification (Neon PostgreSQL)
 // ============================================================================
 {
   console.log("\n--- TEST 5: Live Database Campaign Schemas & Fast-Forward Validation ---");
@@ -547,10 +673,23 @@ function assertRichNarrative(res, label) {
     const campaigns = await prisma.campaign.findMany({ where: { isActive: true } });
     const slugMap = new Map(campaigns.map((c) => [c.slug, JSON.parse(c.schemaJson)]));
 
-    const coreSlugs = ["mbti-16-personality", "cognitive-iq-assessment", "moral-alignment", "dark-triad-traits"];
+    const coreSlugs = [
+      "mbti-16-personality",
+      "cognitive-iq-assessment",
+      "moral-alignment",
+      "dark-triad-traits",
+      "harry-potter-character",
+    ];
     for (const slug of coreSlugs) {
       assert(slugMap.has(slug), `Campaign "${slug}" must exist and be active in DB`);
     }
+
+    // Verify DB schemas match prisma/seed.ts 100%
+    assert.deepStrictEqual(slugMap.get("mbti-16-personality"), SEED_SCHEMAS.MBTI_16_SCHEMA, "DB MBTI schema must match prisma/seed.ts");
+    assert.deepStrictEqual(slugMap.get("cognitive-iq-assessment"), SEED_SCHEMAS.COGNITIVE_IQ_SCHEMA, "DB IQ schema must match prisma/seed.ts");
+    assert.deepStrictEqual(slugMap.get("moral-alignment"), SEED_SCHEMAS.MORAL_ALIGNMENT_SCHEMA, "DB Moral schema must match prisma/seed.ts");
+    assert.deepStrictEqual(slugMap.get("dark-triad-traits"), SEED_SCHEMAS.DARK_TRIAD_SCHEMA, "DB Dark Triad schema must match prisma/seed.ts");
+    assert.deepStrictEqual(slugMap.get("harry-potter-character"), SEED_SCHEMAS.HARRY_POTTER_SCHEMA, "DB HP schema must match prisma/seed.ts");
 
     // 1. MBTI 16 Personalities Campaign
     const mbtiDb = slugMap.get("mbti-16-personality");
@@ -569,6 +708,9 @@ function assertRichNarrative(res, label) {
     assert.strictEqual(iqDb.steps.length, 4, "IQ must have 4 steps");
     const iqQCount = iqDb.steps.reduce((acc, s) => acc + s.questions.length, 0);
     assert.strictEqual(iqQCount, 36, "Cognitive IQ must have exactly 36 questions");
+    const iqDbSlots = { opt_a: 0, opt_b: 0, opt_c: 0, opt_d: 0 };
+    for (const q of iqDb.steps.flatMap((s) => s.questions)) iqDbSlots[q.correctOptionId]++;
+    assert.deepStrictEqual(iqDbSlots, { opt_a: 9, opt_b: 9, opt_c: 9, opt_d: 9 }, "DB IQ keys must be 9/36 per slot");
 
     // 3. Moral Alignment Campaign
     const moralDb = slugMap.get("moral-alignment");
@@ -595,8 +737,11 @@ function assertRichNarrative(res, label) {
     assert.strictEqual(machItems.length, 9, "Must have 9 Machiavellianism items");
     assert.strictEqual(narcItems.length, 9, "Must have 9 Narcissism items");
     assert.strictEqual(psychItems.length, 9, "Must have 9 Psychopathy items");
+    assert.strictEqual(machItems.filter(q => q.isReverse === true).length, 4, "Must have 4 reverse Machiavellianism items");
+    assert.strictEqual(narcItems.filter(q => q.isReverse === true).length, 4, "Must have 4 reverse Narcissism items");
+    assert.strictEqual(psychItems.filter(q => q.isReverse === true).length, 4, "Must have 4 reverse Psychopathy items");
 
-    console.log(`✔ Verified all 4 live database campaigns (32 MBTI-16, 36 IQ, 24 Moral, 27 SD3)`);
+    console.log(`✔ Verified all 5 live database campaigns match prisma/seed.ts (32 MBTI-16, 36 IQ, 24 Moral, 27 SD3, 36 HP)`);
 
     // 5. Test Fast-Forward Immediate Results on all 4 live campaigns
     // MBTI 16 fast-forward -> INTJ (I: reverse, N: reverse, T: direct, J: direct)
@@ -718,10 +863,10 @@ function assertRichNarrative(res, label) {
     const hpFastRes = calculatePsychometrics(hpDb, hpFastAnswers);
     assert(hpFastRes && hpFastRes.characterMatch, "Fast-forward Harry Potter must return characterMatch");
     assert.strictEqual(hpFastRes.characterMatch.topMatches.length, 3, "Must return Top 3 matches");
-    assert.strictEqual(hpFastRes.characterMatch.topMatch.name, "Hermione Granger", "Calibrated fast-forward must resolve to Hermione Granger");
+    assert.strictEqual(hpFastRes.characterMatch.topMatch.name, "Remus Lupin", "Calibrated fast-forward must resolve to Remus Lupin");
     assertRichNarrative(hpFastRes, "DB Harry Potter fast-forward");
 
-    // Verify Draco Malfoy (canon) is reachable on the real 36-question DB schema and Malfoid never appears
+    // Verify Draco Malfoy & Hermione Granger (canon) are reachable on the real 36-question DB schema and Malfoid never appears
     const solveHpDbFor = (target) => {
       const ans = {};
       for (const q of hpQuestions) {
@@ -743,7 +888,9 @@ function assertRichNarrative(res, label) {
       return calculatePsychometrics(hpDb, ans);
     };
 
-    const dracoDbRes = solveHpDbFor({ bravery: 32, wisdom: 56, ambition: 90, loyalty: 54, rebellion: 36, empathy_growth: 34 });
+    const hermioneDbRes = solveHpDbFor({ bravery: 78, wisdom: 98, ambition: 68, loyalty: 86, rebellion: 36, empathy_growth: 74 });
+    assert.strictEqual(hermioneDbRes.characterMatch.topMatch.name, "Hermione Granger", "Canon Hermione Granger must be reachable on live 36-item DB schema");
+    const dracoDbRes = solveHpDbFor({ bravery: 24, wisdom: 60, ambition: 95, loyalty: 40, rebellion: 42, empathy_growth: 20 });
     assert.strictEqual(dracoDbRes.characterMatch.topMatch.name, "Draco Malfoy", "Canon Draco Malfoy must be reachable on live 36-item DB schema");
     assert.strictEqual(dracoDbRes.characterMatch.topMatch.isCanon, true, "Draco Malfoy must be marked canon");
     assert(!JSON.stringify(dracoDbRes).toLowerCase().includes("malfoid"), "HP DB scoring result must never contain malfoid");
@@ -803,20 +950,20 @@ function assertRichNarrative(res, label) {
 
   // Verify all 14 book-canon characters are uniquely reachable and Malfoid / non-canon never appear
   const TARGET_CHARACTERS = [
-    { name: "Harry Potter", isCanon: true, vec: { bravery: 95, wisdom: 58, ambition: 52, loyalty: 92, rebellion: 82, empathy_growth: 84 } },
-    { name: "Hermione Granger", isCanon: true, vec: { bravery: 82, wisdom: 98, ambition: 72, loyalty: 88, rebellion: 48, empathy_growth: 78 } },
-    { name: "Ron Weasley", isCanon: true, vec: { bravery: 80, wisdom: 52, ambition: 48, loyalty: 95, rebellion: 62, empathy_growth: 76 } },
-    { name: "Albus Dumbledore", isCanon: true, vec: { bravery: 84, wisdom: 98, ambition: 68, loyalty: 74, rebellion: 60, empathy_growth: 90 } },
-    { name: "Severus Snape", isCanon: true, vec: { bravery: 85, wisdom: 88, ambition: 74, loyalty: 86, rebellion: 42, empathy_growth: 32 } },
-    { name: "Draco Malfoy", isCanon: true, vec: { bravery: 32, wisdom: 56, ambition: 90, loyalty: 54, rebellion: 36, empathy_growth: 34 } },
-    { name: "Luna Lovegood", isCanon: true, vec: { bravery: 72, wisdom: 78, ambition: 22, loyalty: 86, rebellion: 88, empathy_growth: 94 } },
-    { name: "Neville Longbottom", isCanon: true, vec: { bravery: 88, wisdom: 54, ambition: 34, loyalty: 94, rebellion: 38, empathy_growth: 90 } },
-    { name: "Sirius Black", isCanon: true, vec: { bravery: 92, wisdom: 60, ambition: 46, loyalty: 90, rebellion: 96, empathy_growth: 62 } },
-    { name: "Ginny Weasley", isCanon: true, vec: { bravery: 90, wisdom: 68, ambition: 76, loyalty: 84, rebellion: 78, empathy_growth: 74 } },
-    { name: "Remus Lupin", isCanon: true, vec: { bravery: 76, wisdom: 88, ambition: 32, loyalty: 88, rebellion: 44, empathy_growth: 96 } },
-    { name: "Cedric Diggory", isCanon: true, vec: { bravery: 82, wisdom: 74, ambition: 66, loyalty: 92, rebellion: 22, empathy_growth: 88 } },
-    { name: "Bellatrix Lestrange", isCanon: true, vec: { bravery: 86, wisdom: 48, ambition: 88, loyalty: 84, rebellion: 76, empathy_growth: 8 } },
-    { name: "Tom Riddle (Lord Voldemort)", isCanon: true, vec: { bravery: 62, wisdom: 92, ambition: 99, loyalty: 10, rebellion: 84, empathy_growth: 5 } },
+    { name: "Harry Potter", isCanon: true, vec: { bravery: 96, wisdom: 48, ambition: 42, loyalty: 92, rebellion: 82, empathy_growth: 80 } },
+    { name: "Hermione Granger", isCanon: true, vec: { bravery: 78, wisdom: 98, ambition: 68, loyalty: 86, rebellion: 36, empathy_growth: 74 } },
+    { name: "Ron Weasley", isCanon: true, vec: { bravery: 76, wisdom: 36, ambition: 44, loyalty: 96, rebellion: 60, empathy_growth: 68 } },
+    { name: "Albus Dumbledore", isCanon: true, vec: { bravery: 74, wisdom: 98, ambition: 82, loyalty: 54, rebellion: 64, empathy_growth: 84 } },
+    { name: "Severus Snape", isCanon: true, vec: { bravery: 82, wisdom: 90, ambition: 76, loyalty: 84, rebellion: 32, empathy_growth: 20 } },
+    { name: "Draco Malfoy", isCanon: true, vec: { bravery: 24, wisdom: 60, ambition: 95, loyalty: 40, rebellion: 42, empathy_growth: 20 } },
+    { name: "Luna Lovegood", isCanon: true, vec: { bravery: 68, wisdom: 80, ambition: 16, loyalty: 84, rebellion: 92, empathy_growth: 94 } },
+    { name: "Neville Longbottom", isCanon: true, vec: { bravery: 86, wisdom: 44, ambition: 24, loyalty: 94, rebellion: 30, empathy_growth: 92 } },
+    { name: "Sirius Black", isCanon: true, vec: { bravery: 92, wisdom: 50, ambition: 38, loyalty: 90, rebellion: 98, empathy_growth: 48 } },
+    { name: "Ginny Weasley", isCanon: true, vec: { bravery: 92, wisdom: 42, ambition: 80, loyalty: 76, rebellion: 86, empathy_growth: 44 } },
+    { name: "Remus Lupin", isCanon: true, vec: { bravery: 64, wisdom: 90, ambition: 22, loyalty: 82, rebellion: 38, empathy_growth: 96 } },
+    { name: "Cedric Diggory", isCanon: true, vec: { bravery: 80, wisdom: 72, ambition: 64, loyalty: 92, rebellion: 16, empathy_growth: 88 } },
+    { name: "Bellatrix Lestrange", isCanon: true, vec: { bravery: 88, wisdom: 42, ambition: 86, loyalty: 82, rebellion: 78, empathy_growth: 6 } },
+    { name: "Tom Riddle (Lord Voldemort)", isCanon: true, vec: { bravery: 56, wisdom: 92, ambition: 99, loyalty: 8, rebellion: 84, empathy_growth: 5 } },
   ];
 
   assert.strictEqual(TARGET_CHARACTERS.length, 14, "Must test all 14 book-canon Harry Potter characters");
@@ -848,7 +995,140 @@ function assertRichNarrative(res, label) {
     assertRichNarrative(res, `HP ${target.name}`);
   }
 
+  // Blended Euclidean + centered cosine shape alignment test:
+  // Elevated-positive profile peaking in wisdom/ambition/empathy matches Dumbledore rather than flat centroid
+  const shapeRes = calculatePsychometrics(reachSchema, {
+    q_bravery: 1 + (78 / 100) * 4,
+    q_wisdom: 1 + (98 / 100) * 4,
+    q_ambition: 1 + (82 / 100) * 4,
+    q_loyalty: 1 + (68 / 100) * 4,
+    q_rebellion: 1 + (66 / 100) * 4,
+    q_empathy_growth: 1 + (86 / 100) * 4,
+  });
+  assert.strictEqual(
+    shapeRes.characterMatch.topMatch.name,
+    "Albus Dumbledore",
+    `Blended shape matching must pick Albus Dumbledore, got ${shapeRes.characterMatch.topMatch.name}`
+  );
+
   console.log("✔ All 14 book-canon Harry Potter characters verified reachable & distinct (zero Malfoid)");
+}
+
+// ============================================================================
+// TEST 7: 5,000-Trial Monte Carlo Distribution Gates (prisma/seed.ts Schemas)
+// ============================================================================
+{
+  console.log("\n--- TEST 7: 5,000-Trial Deterministic Monte Carlo Distribution Gates ---");
+
+  function makeRng(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a |= 0;
+      a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  const TRIALS = 5000;
+  const rng = makeRng(20261207);
+
+  // 1. MBTI 16 Personalities (32-item MBTI_16_SCHEMA)
+  const mbtiQs = SEED_SCHEMAS.MBTI_16_SCHEMA.steps.flatMap((s) => s.questions);
+  const mbtiCounts = {};
+  const axisFirst = { ei: 0, sn: 0, tf: 0, jp: 0 };
+  for (let i = 0; i < TRIALS; i++) {
+    const ans = {};
+    for (const q of mbtiQs) ans[q.id] = 1 + Math.floor(rng() * 5);
+    const res = calculatePsychometrics(SEED_SCHEMAS.MBTI_16_SCHEMA, ans);
+    const code = res.primaryMetricValue;
+    mbtiCounts[code] = (mbtiCounts[code] || 0) + 1;
+    if (code[0] === "E") axisFirst.ei++;
+    if (code[1] === "S") axisFirst.sn++;
+    if (code[2] === "T") axisFirst.tf++;
+    if (code[3] === "J") axisFirst.jp++;
+  }
+  assert.strictEqual(Object.keys(mbtiCounts).length, 16, "MBTI Monte Carlo must hit all 16 personality types");
+  for (const [axis, count] of Object.entries(axisFirst)) {
+    const pct = (count / TRIALS) * 100;
+    assert(pct >= 47 && pct <= 53, `MBTI axis ${axis} first-pole split ${pct.toFixed(2)}% outside 47%-53%`);
+  }
+  console.log(
+    `✔ MBTI 5,000-trial uniform gate passed (16/16 types; axis splits E:${((axisFirst.ei / TRIALS) * 100).toFixed(1)}% S:${((axisFirst.sn / TRIALS) * 100).toFixed(1)}% T:${((axisFirst.tf / TRIALS) * 100).toFixed(1)}% J:${((axisFirst.jp / TRIALS) * 100).toFixed(1)}%)`
+  );
+
+  // 2. Harry Potter Character Match (36-item HARRY_POTTER_SCHEMA)
+  const hpQs = SEED_SCHEMAS.HARRY_POTTER_SCHEMA.steps.flatMap((s) => s.questions);
+  const hpUniformWins = {};
+  for (let i = 0; i < TRIALS; i++) {
+    const ans = {};
+    for (const q of hpQs) {
+      if (q.type === "likert_5") ans[q.id] = 1 + Math.floor(rng() * 5);
+      else ans[q.id] = q.options[Math.floor(rng() * q.options.length)].id;
+    }
+    const res = calculatePsychometrics(SEED_SCHEMAS.HARRY_POTTER_SCHEMA, ans);
+    const name = res.characterMatch.topMatch.name;
+    assert(!name.toLowerCase().includes("malfoid"), "Malfoid must never appear in Monte Carlo trials");
+    hpUniformWins[name] = (hpUniformWins[name] || 0) + 1;
+  }
+  assert.strictEqual(Object.keys(hpUniformWins).length, 14, "Harry Potter uniform Monte Carlo must hit all 14 canon characters");
+
+  // Realistic human-biased trials (positive-skewed Likert + prosocial option weighting)
+  const pickWeightedLikert = (r) => (r < 0.08 ? 1 : r < 0.24 ? 2 : r < 0.5 ? 3 : r < 0.82 ? 4 : 5);
+  const hpHumanWins = {};
+  for (let i = 0; i < TRIALS; i++) {
+    const ans = {};
+    for (const q of hpQs) {
+      if (q.type === "likert_5") {
+        ans[q.id] = pickWeightedLikert(rng());
+      } else {
+        const weights = q.options.map((opt) => {
+          const tw = opt.traitWeights || {};
+          return (tw.empathy_growth ?? 0) <= -2 || (tw.loyalty ?? 0) <= -2 ? 0.25 : 1.0;
+        });
+        const totalW = weights.reduce((a, b) => a + b, 0);
+        let pick = rng() * totalW;
+        let chosen = q.options[0].id;
+        for (let j = 0; j < q.options.length; j++) {
+          pick -= weights[j];
+          if (pick <= 0) {
+            chosen = q.options[j].id;
+            break;
+          }
+        }
+        ans[q.id] = chosen;
+      }
+    }
+    const res = calculatePsychometrics(SEED_SCHEMAS.HARRY_POTTER_SCHEMA, ans);
+    const name = res.characterMatch.topMatch.name;
+    hpHumanWins[name] = (hpHumanWins[name] || 0) + 1;
+  }
+  const ginnyPct = ((hpHumanWins["Ginny Weasley"] || 0) / TRIALS) * 100;
+  assert(ginnyPct <= 20, `Ginny Weasley human-biased win rate ${ginnyPct.toFixed(2)}% exceeds 20% cap`);
+  console.log(
+    `✔ Harry Potter 5,000-trial gate passed (14/14 uniform canon hits; Ginny Weasley human-biased win rate: ${ginnyPct.toFixed(2)}% <= 20%)`
+  );
+
+  // 3. Moral Alignment & Dark Triad 5,000-trial coverage
+  const moralQs = SEED_SCHEMAS.MORAL_ALIGNMENT_SCHEMA.steps.flatMap((s) => s.questions);
+  const dtQs = SEED_SCHEMAS.DARK_TRIAD_SCHEMA.steps.flatMap((s) => s.questions);
+  const moralHits = {};
+  const dtHits = {};
+  for (let i = 0; i < TRIALS; i++) {
+    const mAns = {};
+    for (const q of moralQs) mAns[q.id] = 1 + Math.floor(rng() * 5);
+    const mRes = calculatePsychometrics(SEED_SCHEMAS.MORAL_ALIGNMENT_SCHEMA, mAns);
+    moralHits[mRes.archetypeTitle] = (moralHits[mRes.archetypeTitle] || 0) + 1;
+
+    const dAns = {};
+    for (const q of dtQs) dAns[q.id] = 1 + Math.floor(rng() * 5);
+    const dRes = calculatePsychometrics(SEED_SCHEMAS.DARK_TRIAD_SCHEMA, dAns);
+    dtHits[dRes.archetypeTitle] = (dtHits[dRes.archetypeTitle] || 0) + 1;
+  }
+  assert.strictEqual(Object.keys(moralHits).length, 9, "Moral Alignment Monte Carlo must hit all 9 quadrants");
+  assert.strictEqual(Object.keys(dtHits).length, 9, "Dark Triad Monte Carlo must hit all 9 typology vectors");
+  console.log("✔ Moral Alignment (9/9) & Dark Triad (9/9) 5,000-trial coverage gates passed");
 }
 
 console.log("\n============================================================================");

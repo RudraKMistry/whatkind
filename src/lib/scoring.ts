@@ -71,9 +71,31 @@ export function calculatePsychometrics(
       },
     ];
 
-    const traits: TraitScoreDefinition[] = mbtiAxes.map((axis) => {
+    const MBTI_CORE_TIEBREAK_IDS = new Set([
+      "q_mbti_ei1",
+      "q_mbti_ei3",
+      "q_mbti_ei6",
+      "q_mbti_ei8",
+      "q_mbti_sn1",
+      "q_mbti_sn3",
+      "q_mbti_sn4",
+      "q_mbti_sn6",
+      "q_mbti_tf1",
+      "q_mbti_tf5",
+      "q_mbti_tf4",
+      "q_mbti_tf8",
+      "q_mbti_jp1",
+      "q_mbti_jp5",
+      "q_mbti_jp2",
+      "q_mbti_jp8",
+    ]);
+
+    const axisLeansFirst: boolean[] = [];
+
+    const traits: TraitScoreDefinition[] = mbtiAxes.map((axis, idx) => {
       let rawSum = 0;
       let count = 0;
+      let weightedNet = 0;
 
       for (const step of schema.steps) {
         for (const q of step.questions) {
@@ -85,6 +107,8 @@ export function calculatePsychometrics(
               }
               rawSum += val;
               count++;
+              const tieWeight = MBTI_CORE_TIEBREAK_IDS.has(q.id) ? 1.25 : 1.0;
+              weightedNet += (val - 3) * tieWeight;
             }
           }
         }
@@ -92,7 +116,20 @@ export function calculatePsychometrics(
 
       const avg = count > 0 ? rawSum / count : 3;
       const firstPoleScore = Math.round(((avg - 1) / 4) * 100);
-      const leansFirst = firstPoleScore >= 50;
+      // Break ties using unrounded axis average first, then core-item subscore, then alternating poles across axes
+      let leansFirst: boolean;
+      if (avg > 3.0 + 1e-9) {
+        leansFirst = true;
+      } else if (avg < 3.0 - 1e-9) {
+        leansFirst = false;
+      } else if (weightedNet > 1e-9) {
+        leansFirst = true;
+      } else if (weightedNet < -1e-9) {
+        leansFirst = false;
+      } else {
+        leansFirst = idx % 2 === 0;
+      }
+      axisLeansFirst.push(leansFirst);
 
       return {
         key: axis.key,
@@ -104,9 +141,9 @@ export function calculatePsychometrics(
       };
     });
 
-    const letters = traits.map((t, idx) => {
+    const letters = axisLeansFirst.map((leansFirst, idx) => {
       const cfg = mbtiAxes[idx];
-      return t.score >= 50 ? cfg.firstPole : cfg.secondPole;
+      return leansFirst ? cfg.firstPole : cfg.secondPole;
     });
     const mbtiCode = letters.join("");
 
@@ -378,15 +415,15 @@ export function calculatePsychometrics(
 
     const marginNotes = traits.map((t, idx) => {
       const cfg = mbtiAxes[idx];
-      const winsFirst = t.score >= 50;
-      const pct = winsFirst ? Math.max(51, t.score) : Math.max(51, 100 - t.score);
+      const winsFirst = axisLeansFirst[idx];
+      const pct = winsFirst ? t.score : 100 - t.score;
       const winName = winsFirst ? cfg.firstName : cfg.secondName;
       const loseName = winsFirst ? cfg.secondName : cfg.firstName;
       return describeMargin(pct, winName, loseName);
     });
 
     const p1 = `Turns out this is the exact WhatKind of personality blueprint you run on: ${profile.title}, part of the ${profile.group} family. ${profile.coreIdentity}`;
-    const p2 = `Looking at how your four preferences balance out, you leaned toward ${marginNotes[0]}, ${marginNotes[1]}, ${marginNotes[2]}, and ${marginNotes[3]}. Notice that higher percentages reflect automatic defaults, while scores in the 51%–62% band give you built-in range to adapt between styles.`;
+    const p2 = `Looking at how your four preferences balance out, you leaned toward ${marginNotes[0]}, ${marginNotes[1]}, ${marginNotes[2]}, and ${marginNotes[3]}. Notice that higher percentages reflect automatic defaults, while scores in the 50%–62% band give you built-in range to adapt between styles.`;
     const p3 = `Natural Strengths & Edge: ${profile.strengths}`;
     const p4 = `Blind Spots & Stress Triggers: ${profile.blindSpots}`;
     const p5 = `Work Style & Relationships: ${profile.workAndDecisions} ${profile.relationships} That combination is what makes your ${mbtiCode} profile uniquely yours.`;
@@ -818,9 +855,9 @@ export function calculatePsychometrics(
     const lawScore = lawfulnessCount > 0 ? Math.round(((lawfulnessSum / lawfulnessCount - 1) / 4) * 100) : 50;
     const goodScore = moralityCount > 0 ? Math.round(((moralitySum / moralityCount - 1) / 4) * 100) : 50;
 
-    // Determine Axis Keys based on calibrated psychometric thresholds (<=40, 41-59, >=60)
-    const lawAxis = lawScore >= 60 ? "lawful" : lawScore <= 40 ? "chaotic" : "neutral";
-    const goodAxis = goodScore >= 60 ? "good" : goodScore <= 40 ? "evil" : "neutral";
+    // Determine Axis Keys based on calibrated psychometric thresholds (<=43, 44-56, >=57)
+    const lawAxis = lawScore >= 57 ? "lawful" : lawScore <= 43 ? "chaotic" : "neutral";
+    const goodAxis = goodScore >= 57 ? "good" : goodScore <= 43 ? "evil" : "neutral";
     const alignmentKey = `${lawAxis}_${goodAxis}`;
 
     interface AlignmentProfileDef {
@@ -969,17 +1006,17 @@ export function calculatePsychometrics(
 
     const describeOrderLean = (s: number) => {
       if (s >= 75) return `a strong lean toward Rules & Order (${s}%)`;
-      if (s >= 60) return `a clear lean toward Rules & Order (${s}%)`;
+      if (s >= 57) return `a clear lean toward Rules & Order (${s}%)`;
       if (s <= 25) return `a strong lean toward personal freedom over rules (${s}% Order)`;
-      if (s <= 40) return `a clear independent lean against rigid rules (${s}% Order)`;
+      if (s <= 43) return `a clear independent lean against rigid rules (${s}% Order)`;
       return `a balanced middle-ground stance between rules and autonomy (${s}% Order)`;
     };
 
     const describeMoralLean = (s: number) => {
       if (s >= 75) return `a strong commitment to Kindness & Helping Others (${s}%)`;
-      if (s >= 60) return `a clear lean toward Kindness & Helping Others (${s}%)`;
+      if (s >= 57) return `a clear lean toward Kindness & Helping Others (${s}%)`;
       if (s <= 25) return `a strong self-first focus (${s}% Kindness)`;
-      if (s <= 40) return `a clear self-interest priority (${s}% Kindness)`;
+      if (s <= 43) return `a clear self-interest priority (${s}% Kindness)`;
       return `a pragmatic balance between self-interest and altruism (${s}% Kindness)`;
     };
 
@@ -1059,11 +1096,11 @@ export function calculatePsychometrics(
     const nScore = traits.find((t) => t.key === "narcissism")?.score ?? 40;
     const pScore = traits.find((t) => t.key === "psychopathy")?.score ?? 40;
 
-    // 9-Vector Elevation Typology Matrix (Elevated >= 60%, Low <= 35%)
-    const mHigh = mScore >= 60;
-    const nHigh = nScore >= 60;
-    const pHigh = pScore >= 60;
-    const allLow = mScore <= 35 && nScore <= 35 && pScore <= 35;
+    // 9-Vector Elevation Typology Matrix (Elevated >= 58%, Low <= 40%)
+    const mHigh = mScore >= 58;
+    const nHigh = nScore >= 58;
+    const pHigh = pScore >= 58;
+    const allLow = mScore <= 40 && nScore <= 40 && pScore <= 40;
 
     let archetypeTitle = "The Balanced Realist";
     let archetypeSubtitle = "You stay in a healthy middle range—able to protect your own interests while still caring genuinely about other people.";
@@ -1208,23 +1245,23 @@ export function calculatePsychometrics(
             : `notably above the ~35% population average`;
 
     const describeMach = (s: number, lvl: string) =>
-      s >= 60
+      s >= 58
         ? `Strategic Manipulation (${s}%, ${lvl}) shows strong long-range calculation and guarded realism in negotiations`
-        : s >= 45
+        : s >= 41
           ? `Strategic Manipulation (${s}%, ${lvl}) reflects practical awareness of incentives without constant scheming`
           : `Strategic Manipulation (${s}%, ${lvl}) shows straightforward, transparent communication over mind games`;
 
     const describeNarc = (s: number, lvl: string) =>
-      s >= 60
+      s >= 58
         ? `Status & Admiration Drive (${s}%, ${lvl}) points to strong confidence, leadership hunger, and sensitivity to recognition`
-        : s >= 45
+        : s >= 41
           ? `Status & Admiration Drive (${s}%, ${lvl}) reflects healthy self-assurance balanced with humility`
           : `Status & Admiration Drive (${s}%, ${lvl}) shows low ego attachment and comfort sharing the spotlight`;
 
     const describePsych = (s: number, lvl: string) =>
-      s >= 60
+      s >= 58
         ? `Calmness & Risk-Taking (${s}%, ${lvl}) indicates high stress tolerance, bold nerve, and low fear of friction`
-        : s >= 45
+        : s >= 41
           ? `Calmness & Risk-Taking (${s}%, ${lvl}) shows steady composure without reckless impulse`
           : `Calmness & Risk-Taking (${s}%, ${lvl}) reflects strong conscientiousness and care for how choices affect others`;
 
@@ -1306,7 +1343,7 @@ export function calculatePsychometrics(
           "Just like Harry, you do not sit back when someone is being treated unfairly. You trust your instincts in fast moments, put your friends first, and push back against rules that get in the way of doing what is right.",
         watchOut:
           "Because you act fast and feel things deeply, you can sometimes rush into trouble without a full plan or carry too much weight on your own shoulders.",
-        traits: { bravery: 95, wisdom: 58, ambition: 52, loyalty: 92, rebellion: 82, empathy_growth: 84 },
+        traits: { bravery: 96, wisdom: 48, ambition: 42, loyalty: 92, rebellion: 82, empathy_growth: 80 },
       },
       {
         id: "hermione_granger",
@@ -1320,7 +1357,7 @@ export function calculatePsychometrics(
           "Like Hermione, you like having the facts before you act. You respect rules when they make sense, work harder than almost anyone in the room, and use your brain to protect the people you care about.",
         watchOut:
           "You can sometimes stress too much over getting everything right, or get frustrated when other people wing it instead of preparing.",
-        traits: { bravery: 82, wisdom: 98, ambition: 72, loyalty: 88, rebellion: 48, empathy_growth: 78 },
+        traits: { bravery: 78, wisdom: 98, ambition: 68, loyalty: 86, rebellion: 36, empathy_growth: 74 },
       },
       {
         id: "ron_weasley",
@@ -1334,7 +1371,7 @@ export function calculatePsychometrics(
           "Just like Ron, you are the person friends can count on when life gets messy. You do not need to be the smartest or most polished person in the room—your warmth, humor, and loyalty hold the group together.",
         watchOut:
           "You can sometimes doubt yourself or compare yourself to louder people, even though your steady presence is what others rely on most.",
-        traits: { bravery: 80, wisdom: 52, ambition: 48, loyalty: 95, rebellion: 62, empathy_growth: 76 },
+        traits: { bravery: 76, wisdom: 36, ambition: 44, loyalty: 96, rebellion: 60, empathy_growth: 68 },
       },
       {
         id: "albus_dumbledore",
@@ -1348,7 +1385,7 @@ export function calculatePsychometrics(
           "Like Dumbledore, you look past surface drama to see the bigger pattern. People come to you for advice because you stay calm, think deeply, and believe that people can learn from their mistakes.",
         watchOut:
           "Because you carry big plans in your head, you can sometimes keep too many secrets or seem distant to the people trying to help you.",
-        traits: { bravery: 84, wisdom: 98, ambition: 68, loyalty: 74, rebellion: 60, empathy_growth: 90 },
+        traits: { bravery: 74, wisdom: 98, ambition: 82, loyalty: 54, rebellion: 64, empathy_growth: 84 },
       },
       {
         id: "severus_snape",
@@ -1362,7 +1399,7 @@ export function calculatePsychometrics(
           "Like Snape, you do not wear your heart on your sleeve. You rely on sharp observation, keep your promises long after others forget, and handle high-pressure situations with a cool, controlled face.",
         watchOut:
           "Holding onto old grudges or keeping your feelings locked away can make you seem harsher than you really are and push away people who mean well.",
-        traits: { bravery: 85, wisdom: 88, ambition: 74, loyalty: 86, rebellion: 42, empathy_growth: 32 },
+        traits: { bravery: 82, wisdom: 90, ambition: 76, loyalty: 84, rebellion: 32, empathy_growth: 20 },
       },
       {
         id: "draco_malfoy",
@@ -1376,7 +1413,7 @@ export function calculatePsychometrics(
           "Like canon Draco Malfoy, you care a lot about status, family expectations, and coming out on top. You prefer clever leverage and social position over reckless risk, and you protect your own comfort and pride.",
         watchOut:
           "Focusing too much on status or what other people think can trap you into choices you do not actually want to make.",
-        traits: { bravery: 32, wisdom: 56, ambition: 90, loyalty: 54, rebellion: 36, empathy_growth: 34 },
+        traits: { bravery: 24, wisdom: 60, ambition: 95, loyalty: 40, rebellion: 42, empathy_growth: 20 },
       },
       {
         id: "luna_lovegood",
@@ -1390,7 +1427,7 @@ export function calculatePsychometrics(
           "Like Luna, you notice things other people miss and you do not chase popularity or status. You speak the truth calmly, stay loyal to your friends, and treat even awkward or misunderstood people with real kindness.",
         watchOut:
           "Because you march to your own beat, practical people may sometimes underestimate you—remember to ground your best ideas so others can follow them.",
-        traits: { bravery: 72, wisdom: 78, ambition: 22, loyalty: 86, rebellion: 88, empathy_growth: 94 },
+        traits: { bravery: 68, wisdom: 80, ambition: 16, loyalty: 84, rebellion: 92, empathy_growth: 94 },
       },
       {
         id: "neville_longbottom",
@@ -1404,7 +1441,7 @@ export function calculatePsychometrics(
           "Just like Neville, you do not brag or chase the spotlight. You care deeply about doing right by your friends, grow steadily through hard moments, and find real courage whenever someone you love is in danger.",
         watchOut:
           "You may underestimate your own strength at first—trust that your quiet steadiness is a rare kind of power.",
-        traits: { bravery: 88, wisdom: 54, ambition: 34, loyalty: 94, rebellion: 38, empathy_growth: 90 },
+        traits: { bravery: 86, wisdom: 44, ambition: 24, loyalty: 94, rebellion: 30, empathy_growth: 92 },
       },
       {
         id: "sirius_black",
@@ -1418,7 +1455,7 @@ export function calculatePsychometrics(
           "Like Sirius, you hate feeling boxed in by unfair rules or stuffy traditions. You bring high energy, total honesty, and fearless loyalty to the people you love, and you are never afraid to break away from the crowd.",
         watchOut:
           "Your love of action and dislike of limits can sometimes make you impatient or overly reckless when a slower plan would work better.",
-        traits: { bravery: 92, wisdom: 60, ambition: 46, loyalty: 90, rebellion: 96, empathy_growth: 62 },
+        traits: { bravery: 92, wisdom: 50, ambition: 38, loyalty: 90, rebellion: 98, empathy_growth: 48 },
       },
       {
         id: "ginny_weasley",
@@ -1426,13 +1463,13 @@ export function calculatePsychometrics(
         house: "Gryffindor",
         isCanon: true,
         originLabel: "Book Canon",
-        tagline: "The bold, competitive all-rounder who speaks her mind and never backs down.",
-        summary: "You combine fierce courage, sharp wit, and real drive to win.",
+        tagline: "The bold, competitive firebrand who speaks her mind and never backs down.",
+        summary: "You combine fierce courage, sharp independence, and real drive to win.",
         howYouMatch:
           "Like Ginny, you are confident, quick on your feet, and not easily intimidated by anyone. You stand up for your friends, enjoy friendly competition, and bounce back fast from tough moments.",
         watchOut:
           "Your fiery independence is a strength, though slowing down to listen before firing back can help keep small disagreements from escalating.",
-        traits: { bravery: 90, wisdom: 68, ambition: 76, loyalty: 84, rebellion: 78, empathy_growth: 74 },
+        traits: { bravery: 92, wisdom: 42, ambition: 80, loyalty: 76, rebellion: 86, empathy_growth: 44 },
       },
       {
         id: "remus_lupin",
@@ -1446,7 +1483,7 @@ export function calculatePsychometrics(
           "Just like Lupin, you listen carefully, teach by example, and treat people with patience even when life has been hard on you. You value wisdom, quiet loyalty, and kindness far more than fame or power.",
         watchOut:
           "You can sometimes be too hard on yourself or pull back when you are worried about being a burden—let your friends show up for you too.",
-        traits: { bravery: 76, wisdom: 88, ambition: 32, loyalty: 88, rebellion: 44, empathy_growth: 96 },
+        traits: { bravery: 64, wisdom: 90, ambition: 22, loyalty: 82, rebellion: 38, empathy_growth: 96 },
       },
       {
         id: "cedric_diggory",
@@ -1460,7 +1497,7 @@ export function calculatePsychometrics(
           "Like Cedric, you work hard for your goals without stepping on other people to get ahead. You respect fair play, stay loyal to your team, and show real grace whether you win or lose.",
         watchOut:
           "Because you always try to play fair and follow the rules, watch out for people who may not play by the same honest standards.",
-        traits: { bravery: 82, wisdom: 74, ambition: 66, loyalty: 92, rebellion: 22, empathy_growth: 88 },
+        traits: { bravery: 80, wisdom: 72, ambition: 64, loyalty: 92, rebellion: 16, empathy_growth: 88 },
       },
       {
         id: "bellatrix_lestrange",
@@ -1474,7 +1511,7 @@ export function calculatePsychometrics(
           "Like Bellatrix, you do nothing halfway. You have high nerve, strong ambition, and intense loyalty to your chosen side, and you are completely unbothered by breaking social rules.",
         watchOut:
           "When intensity and pride are not balanced by empathy, it becomes easy to steamroll others or get swept up in extremes.",
-        traits: { bravery: 86, wisdom: 48, ambition: 88, loyalty: 84, rebellion: 76, empathy_growth: 8 },
+        traits: { bravery: 88, wisdom: 42, ambition: 86, loyalty: 82, rebellion: 78, empathy_growth: 6 },
       },
       {
         id: "tom_riddle",
@@ -1488,7 +1525,7 @@ export function calculatePsychometrics(
           "Like Tom Riddle, your answers lean heavily toward extreme ambition, strategic thinking, and total independence—preferring to rely on your own cleverness rather than trusting others or following anyone else's rules.",
         watchOut:
           "Pushing everyone away and treating relationships purely as tools leaves you isolated—real strength grows when you let trust and empathy in.",
-        traits: { bravery: 62, wisdom: 92, ambition: 99, loyalty: 10, rebellion: 84, empathy_growth: 5 },
+        traits: { bravery: 56, wisdom: 92, ambition: 99, loyalty: 8, rebellion: 84, empathy_growth: 5 },
       },
     ];
 
@@ -1541,18 +1578,38 @@ export function calculatePsychometrics(
       };
     });
 
-    // Compute normalized Euclidean similarity against all 14 book-canon characters
+    // Blend normalized Euclidean proximity with mean-centered profile-shape cosine alignment
+    // so positive-leaning respondents match their distinct profile shape rather than an average centroid.
     const maxDistance = 100 * Math.sqrt(HP_TRAITS_CONFIG.length);
+    const userVec = HP_TRAITS_CONFIG.map((cfg) => userScores[cfg.key] ?? 50);
+    const userMean = userVec.reduce((sum, v) => sum + v, 0) / userVec.length;
+    const userCentered = userVec.map((v) => v - userMean);
+    const userNorm = Math.sqrt(userCentered.reduce((sum, v) => sum + v * v, 0));
+
     const ranked = CHARACTER_ROSTER.map((char) => {
+      const charVec = HP_TRAITS_CONFIG.map((cfg) => char.traits[cfg.key] ?? 50);
+      const charMean = charVec.reduce((sum, v) => sum + v, 0) / charVec.length;
+      const charCentered = charVec.map((v) => v - charMean);
+      const charNorm = Math.sqrt(charCentered.reduce((sum, v) => sum + v * v, 0));
+
       let sqSum = 0;
-      for (const cfg of HP_TRAITS_CONFIG) {
-        const diff = (userScores[cfg.key] ?? 50) - (char.traits[cfg.key] ?? 50);
+      let dot = 0;
+      for (let i = 0; i < HP_TRAITS_CONFIG.length; i++) {
+        const diff = userVec[i] - charVec[i];
         sqSum += diff * diff;
+        dot += userCentered[i] * charCentered[i];
       }
+
       const dist = Math.sqrt(sqSum);
-      const similarity = Math.max(0, Math.min(100, Math.round((1 - dist / maxDistance) * 100)));
-      return { char, dist, similarity };
-    }).sort((a, b) => a.dist - b.dist);
+      const euclideanProximity = 1 - dist / maxDistance;
+      const cosSim = userNorm > 1e-9 && charNorm > 1e-9 ? dot / (userNorm * charNorm) : 0;
+      const shapeAlignment = (cosSim + 1) / 2;
+      const blendedScore =
+        userNorm > 1e-9 ? 0.45 * euclideanProximity + 0.55 * shapeAlignment : euclideanProximity;
+      const similarity = Math.max(0, Math.min(100, Math.round(blendedScore * 100)));
+
+      return { char, dist, blendedScore, similarity };
+    }).sort((a, b) => (b.blendedScore !== a.blendedScore ? b.blendedScore - a.blendedScore : a.dist - b.dist));
 
     const best = ranked[0];
     const topMatches: CharacterMatchProfile[] = ranked.slice(0, 3).map(({ char, similarity }) => ({

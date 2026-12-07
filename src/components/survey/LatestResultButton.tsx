@@ -25,6 +25,7 @@ async function fetchLatestFromServer(
     .then((res) => (res.ok ? res.json() : { results: {} }))
     .then((data: { results?: Record<string, SavedLatestResult> }) => {
       const map: Record<string, SavedLatestResult> = data?.results || {};
+      const activeProfileToken = profileToken ?? loadStoredProfile()?.profileToken;
       for (const [slug, entry] of Object.entries(map)) {
         if (entry && entry.referenceId) {
           saveLatestResult(slug, {
@@ -32,6 +33,7 @@ async function fetchLatestFromServer(
             referenceId: entry.referenceId,
             consentedAt: entry.consentedAt,
             tcChecksum: entry.tcChecksum,
+            profileToken: activeProfileToken,
           });
         }
       }
@@ -48,13 +50,13 @@ export function LatestResultButton({ slug }: { slug: string }) {
     let cancelled = false;
 
     const syncLatest = () => {
-      const local = loadLatestResult(slug);
-      if (local) {
+      const profile = loadStoredProfile();
+      const local = loadLatestResult(slug, profile?.profileToken);
+      if (local && (!local.profileToken || local.profileToken === profile?.profileToken)) {
         if (!cancelled) setSaved(local);
         return;
       }
 
-      const profile = loadStoredProfile();
       fetchLatestFromServer(profile?.profileToken).then((map) => {
         if (!cancelled) {
           setSaved(map[slug] || null);

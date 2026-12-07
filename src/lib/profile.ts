@@ -104,10 +104,43 @@ export function isStayingSignedIn(): boolean {
   }
 }
 
+const CACHED_SURVEY_PREFIXES = [
+  "survey_latest_result_v1_",
+  "survey_latest_result_v2_",
+  "survey_draft_",
+] as const;
+
+function clearStorageByPrefixes(storage: Storage): void {
+  const keysToRemove: string[] = [];
+  for (let i = 0; i < storage.length; i++) {
+    const key = storage.key(i);
+    if (key && CACHED_SURVEY_PREFIXES.some((prefix) => key.startsWith(prefix))) {
+      keysToRemove.push(key);
+    }
+  }
+  keysToRemove.forEach((key) => storage.removeItem(key));
+}
+
+/** Clear cached survey results (v1/v2) and in-progress survey drafts from browser storage. */
+export function clearCachedSurveyStorage(): void {
+  if (typeof window === "undefined") return;
+  try {
+    clearStorageByPrefixes(window.localStorage);
+    clearStorageByPrefixes(window.sessionStorage);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 /** Persist profile (localStorage if staySignedIn, otherwise sessionStorage) and notify listeners. */
 export function saveStoredProfile(profile: UserProfile, staySignedIn = true): void {
   if (typeof window === "undefined") return;
   try {
+    const existing = loadStoredProfile();
+    if (existing && existing.profileToken !== profile.profileToken) {
+      clearCachedSurveyStorage();
+    }
+
     const serialized = JSON.stringify(profile);
     if (staySignedIn) {
       window.localStorage.setItem(PROFILE_STORAGE_KEY, serialized);
@@ -128,25 +161,7 @@ export function clearStoredProfile(): void {
   try {
     window.localStorage.removeItem(PROFILE_STORAGE_KEY);
     window.sessionStorage.removeItem(PROFILE_STORAGE_KEY);
-
-    const localKeysToRemove: string[] = [];
-    for (let i = 0; i < window.localStorage.length; i++) {
-      const k = window.localStorage.key(i);
-      if (k && k.startsWith("survey_latest_result_v1_")) {
-        localKeysToRemove.push(k);
-      }
-    }
-    localKeysToRemove.forEach((k) => window.localStorage.removeItem(k));
-
-    const sessionKeysToRemove: string[] = [];
-    for (let i = 0; i < window.sessionStorage.length; i++) {
-      const k = window.sessionStorage.key(i);
-      if (k && k.startsWith("survey_draft_")) {
-        sessionKeysToRemove.push(k);
-      }
-    }
-    sessionKeysToRemove.forEach((k) => window.sessionStorage.removeItem(k));
-
+    clearCachedSurveyStorage();
     window.dispatchEvent(new CustomEvent("survey-profile-updated", { detail: null }));
   } catch {
     // Ignore storage errors
