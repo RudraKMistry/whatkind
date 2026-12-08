@@ -31,6 +31,7 @@ async function fetchLatestFromServer(
           saveLatestResult(slug, {
             result: entry.result,
             referenceId: entry.referenceId,
+            shareToken: entry.shareToken,
             consentedAt: entry.consentedAt,
             tcChecksum: entry.tcChecksum,
             profileToken: activeProfileToken,
@@ -89,6 +90,7 @@ export function LatestResultButton({ slug }: { slug: string }) {
   return (
     <Link
       href={`/s/${slug}?view=latest`}
+      data-tour-target="latest-result-btn"
       aria-label={`View your latest result for ${slug}`}
       className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-border bg-canvas-subtle hover:bg-surface text-charcoal-900 text-xs sm:text-sm font-semibold shadow-warm-xs transition-all hover:-translate-y-0.5"
       title={

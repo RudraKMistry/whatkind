@@ -27,6 +27,10 @@ interface TraitReportScreenProps {
   referenceId: string;
   consentedAt: string;
   tcChecksum: string;
+  shareToken?: string;
+  sharedView?: {
+    sharerFirstName?: string | null;
+  };
   onRetake?: () => void;
 }
 
@@ -34,28 +38,45 @@ export function TraitReportScreen({
   result,
   schema,
   campaignSlug,
+  shareToken,
+  sharedView,
   onRetake,
 }: TraitReportScreenProps) {
   const [copiedShare, setCopiedShare] = useState(false);
 
-  const handleShare = () => {
-    const text = `I just uncovered WhatKind of profile I scored on "${schema.title}"!\nMy Result Style: ${result.archetypeTitle}\nSee WhatKind you are at: ${window.location.origin}/s/${campaignSlug}`;
-    if (navigator.share) {
-      navigator.share({
-        title: `${result.archetypeTitle} - ${schema.title}`,
-        text: text,
-        url: window.location.href,
-      }).catch(() => {
-        navigator.clipboard.writeText(text);
-        setCopiedShare(true);
-        setTimeout(() => setCopiedShare(false), 2000);
-      });
-    } else {
-      navigator.clipboard.writeText(text);
+  const handleShare = async () => {
+    const shareUrl = shareToken
+      ? `${window.location.origin}/share/${encodeURIComponent(shareToken)}`
+      : `${window.location.origin}/s/${campaignSlug}`;
+    const text = `I just uncovered WhatKind of profile I scored on "${schema.title}" — ${result.archetypeTitle}! Check out my full results: ${shareUrl}`;
+
+    if (typeof navigator !== "undefined" && navigator.share) {
+      try {
+        await navigator.share({
+          title: `${result.archetypeTitle} - ${schema.title}`,
+          text,
+          url: shareUrl,
+        });
+        return;
+      } catch (err) {
+        if (err instanceof Error && err.name === "AbortError") {
+          return;
+        }
+      }
+    }
+
+    try {
+      await navigator.clipboard.writeText(shareUrl);
       setCopiedShare(true);
-      setTimeout(() => setCopiedShare(false), 2000);
+      setTimeout(() => setCopiedShare(false), 2500);
+    } catch {
+      // Ignore clipboard failures
     }
   };
+
+  const badgeLabel = sharedView
+    ? `${sharedView.sharerFirstName ? `${sharedView.sharerFirstName}'s Result` : "Shared Result"}`
+    : "Here's WhatKind You Are";
 
   return (
     <div className="w-full max-w-3xl mx-auto space-y-8 animate-in fade-in zoom-in-95 duration-300">
@@ -68,7 +89,7 @@ export function TraitReportScreen({
         <div className="space-y-3 relative z-10">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-canvas-subtle border border-border text-xs font-semibold text-charcoal-700 shadow-warm-sm">
             <Sparkles className="h-3.5 w-3.5 text-primary" />
-            <span>Here&apos;s WhatKind You Are</span>
+            <span>{badgeLabel}</span>
             <span className="text-charcoal-400">•</span>
             <span className="font-mono text-primary">{schema.title}</span>
           </div>
@@ -268,46 +289,75 @@ export function TraitReportScreen({
         </div>
 
       {/* Action Footer Bar */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2">
-        <button
-          type="button"
-          onClick={handleShare}
-          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg border border-border bg-surface hover:bg-canvas-subtle text-charcoal-900 text-sm font-medium shadow-warm-sm transition-colors"
-        >
-          {copiedShare ? (
-            <>
-              <Check className="h-4 w-4 text-success" />
-              <span className="text-success font-medium">Link Copied!</span>
-            </>
-          ) : (
-            <>
-              <Share2 className="h-4 w-4" />
-              <span>Share My Results</span>
-            </>
-          )}
-        </button>
-
-        <div className="flex items-center gap-3 w-full sm:w-auto">
-          {onRetake && (
-            <button
-              type="button"
-              onClick={onRetake}
+      {sharedView ? (
+        <div className="rounded-tactile border border-border bg-surface p-6 sm:p-8 shadow-warm-md flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="space-y-1 text-center sm:text-left">
+            <p className="text-sm font-bold text-charcoal-900">
+              Curious WhatKind of result you would get?
+            </p>
+            <p className="text-xs text-charcoal-700">
+              Take the {schema.title} yourself and unlock your own full chart breakdown.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center justify-center gap-3 w-full sm:w-auto">
+            <Link
+              href="/"
               className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border border-border bg-surface hover:bg-canvas-subtle text-charcoal-700 text-sm font-medium transition-colors"
             >
-              <RotateCcw className="h-4 w-4" />
-              <span>Retake Test</span>
-            </button>
-          )}
-
-          <Link
-            href="/"
-            className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-primary hover:bg-primary-hover active:bg-primary-active text-white text-sm font-medium shadow-warm-md transition-colors"
-          >
-            <Compass className="h-4 w-4" />
-            <span>More Tests</span>
-          </Link>
+              <Compass className="h-4 w-4" />
+              <span>All Quizzes</span>
+            </Link>
+            <Link
+              href={`/s/${campaignSlug}`}
+              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-primary hover:bg-primary-hover active:bg-primary-active text-white text-sm font-semibold shadow-warm-md transition-colors"
+            >
+              <Sparkles className="h-4 w-4" />
+              <span>Take This Test</span>
+            </Link>
+          </div>
         </div>
-      </div>
+      ) : (
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-2">
+          <button
+            type="button"
+            onClick={handleShare}
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg border border-border bg-surface hover:bg-canvas-subtle text-charcoal-900 text-sm font-medium shadow-warm-sm transition-colors"
+          >
+            {copiedShare ? (
+              <>
+                <Check className="h-4 w-4 text-success" />
+                <span className="text-success font-medium">Result Link Copied!</span>
+              </>
+            ) : (
+              <>
+                <Share2 className="h-4 w-4" />
+                <span>Share My Results</span>
+              </>
+            )}
+          </button>
+
+          <div className="flex items-center gap-3 w-full sm:w-auto">
+            {onRetake && (
+              <button
+                type="button"
+                onClick={onRetake}
+                className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg border border-border bg-surface hover:bg-canvas-subtle text-charcoal-700 text-sm font-medium transition-colors"
+              >
+                <RotateCcw className="h-4 w-4" />
+                <span>Retake Test</span>
+              </button>
+            )}
+
+            <Link
+              href="/"
+              className="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-primary hover:bg-primary-hover active:bg-primary-active text-white text-sm font-medium shadow-warm-md transition-colors"
+            >
+              <Compass className="h-4 w-4" />
+              <span>More Tests</span>
+            </Link>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

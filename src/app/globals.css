@@ -42,3 +42,177 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: #D1CABE;
 }
+
+/* ============================================================================
+   Pre-Login Washi-Sand Bento & Motion 01 Scroll Choreography (GPU-Only)
+   ============================================================================ */
+.wk-bento-progress-fill {
+  transform: scaleX(var(--doc-p, 0));
+  transform-origin: left center;
+  will-change: transform;
+}
+
+.wk-bento-bar-fill {
+  transform: scaleX(var(--band-p, 1));
+  transform-origin: left center;
+  transition: transform 650ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.wk-bento-bell-clip {
+  transform-origin: 24px 74px;
+  transform: scaleX(var(--vec-p, 1));
+  will-change: transform;
+}
+
+.wk-bento-vec-stroke {
+  stroke-dasharray: 1;
+  stroke-dashoffset: calc(1 - var(--vec-p, 1));
+  will-change: stroke-dashoffset;
+}
+
+.wk-bento-radar-group {
+  transform-origin: 140px 94px;
+  transform: scale(calc(0.16 + 0.84 * var(--vec-p, 1)));
+  will-change: transform;
+}
+
+.wk-bento-moral-pin {
+  transform: translate3d(
+    calc(var(--vec-p, 1) * 35px),
+    calc(var(--vec-p, 1) * -42px),
+    0
+  );
+  will-change: transform;
+}
+
+.wk-bento-pin-badge {
+  opacity: var(--pin-o, 1);
+  will-change: opacity;
+}
+
+@media (min-width: 1024px) {
+  .wk-bento-runway {
+    position: relative;
+    min-height: 245vh;
+  }
+
+  .wk-bento-sticky {
+    position: sticky;
+    top: 60px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 20px 0 28px;
+  }
+
+  .wk-bento-stage {
+    transform-origin: center top;
+    transform: perspective(1200px)
+      rotateX(calc(6deg * (1 - var(--fold-p, 1))))
+      scale(calc(0.96 + 0.04 * var(--fold-p, 1)));
+    will-change: transform;
+  }
+
+  .wk-bento-chart-card {
+    opacity: calc(0.75 + 0.25 * var(--vec-p, 1));
+    transform: translate3d(0, calc(10px * (1 - var(--vec-p, 1))), 0);
+    will-change: transform, opacity;
+  }
+}
+
+@media (min-width: 1280px) {
+  .wk-bento-quiz-card {
+    position: relative;
+    z-index: var(--z, 1);
+    transform: translate3d(
+        calc(var(--dx, 0px) * (1 - var(--deal-p, 1))),
+        calc(var(--dy, 0px) * (1 - var(--deal-p, 1))),
+        0
+      )
+      rotateZ(calc(var(--rot, 0deg) * (1 - var(--deal-p, 1))))
+      scale(calc(0.95 + 0.05 * var(--deal-p, 1)));
+    will-change: transform;
+  }
+}
+
+@media (max-width: 1023px) {
+  .wk-bento-stage {
+    --fold-p: 1 !important;
+    --deal-p: 1 !important;
+  }
+
+  .wk-bento-quiz-pin {
+    position: sticky;
+    top: calc(70px + var(--idx, 0) * 12px);
+    z-index: calc(10 + var(--idx, 0));
+    transform-origin: top center;
+    transform: scale(var(--stack-scale, 1))
+      translate3d(0, calc(var(--stack-lift, 0) * 1px), 0);
+    will-change: transform;
+  }
+
+  .wk-bento-quiz-card {
+    --m-inv: calc(1 - var(--m-card-p, 1));
+    transform-origin: center center;
+    transform: translate3d(
+        calc(var(--dir, -1) * 38px * var(--m-inv)),
+        calc(24.7px * var(--m-inv)),
+        0
+      )
+      rotateZ(calc(var(--dir, -1) * 4.5deg * var(--m-inv)))
+      scale(calc(0.95 + 0.05 * var(--m-card-p, 1)));
+    opacity: calc(0.45 + 0.55 * var(--m-card-p, 1));
+    will-change: transform, opacity;
+  }
+
+  .wk-bento-chart-pin {
+    position: sticky;
+    top: calc(70px + var(--ridx, 0) * 12px);
+    z-index: calc(10 + var(--ridx, 0));
+    transform-origin: top center;
+    transform: scale(var(--stack-scale, 1))
+      translate3d(0, calc(var(--stack-lift, 0) * 1px), 0);
+    will-change: transform;
+  }
+
+  .wk-bento-chart-card {
+    --m-inv: calc(1 - var(--m-card-p, 1));
+    transform-origin: center center;
+    transform: translate3d(
+        calc(var(--dir, 1) * 21px * var(--m-inv)),
+        calc(14px * var(--m-inv)),
+        0
+      )
+      rotateZ(calc(var(--dir, 1) * 2.5deg * var(--m-inv)))
+      scale(calc(0.96 + 0.04 * var(--m-card-p, 1)));
+    opacity: calc(0.55 + 0.45 * var(--m-card-p, 1));
+    will-change: transform, opacity;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wk-bento-stage,
+  .wk-bento-quiz-pin,
+  .wk-bento-quiz-card,
+  .wk-bento-chart-pin,
+  .wk-bento-chart-card,
+  .wk-bento-bell-clip,
+  .wk-bento-vec-stroke,
+  .wk-bento-radar-group,
+  .wk-bento-moral-pin,
+  .wk-bento-pin-badge,
+  .wk-bento-bar-fill {
+    --fold-p: 1 !important;
+    --deal-p: 1 !important;
+    --vec-p: 1 !important;
+    --pin-o: 1 !important;
+    --m-card-p: 1 !important;
+    --stack-scale: 1 !important;
+    --stack-lift: 0 !important;
+    transform: none !important;
+    stroke-dashoffset: 0 !important;
+    opacity: 1 !important;
+    transition: none !important;
+  }
+}

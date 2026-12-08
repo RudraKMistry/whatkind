@@ -35,6 +35,8 @@ export interface AuthPortalGateProps {
   needsTermsOnly?: boolean;
   existingProfile?: UserProfile | null;
   onAuthenticated?: (profile: UserProfile) => void;
+  embedded?: boolean;
+  requestedTab?: { mode: "login" | "register"; seq: number } | null;
 }
 
 type GateView = "login" | "register" | "forgot" | "terms_only" | "recovery_banner" | "reset_success";
@@ -71,6 +73,8 @@ export function AuthPortalGate({
   needsTermsOnly = false,
   existingProfile = null,
   onAuthenticated,
+  embedded = false,
+  requestedTab = null,
 }: AuthPortalGateProps) {
   const router = useRouter();
   const safeNext = getSafeNextUrl(nextUrl);
@@ -131,6 +135,12 @@ export function AuthPortalGate({
       setActiveProfile(existingProfile);
     }
   }, [existingProfile]);
+
+  useEffect(() => {
+    if (!requestedTab || needsTermsOnly) return;
+    setError(null);
+    setView(requestedTab.mode);
+  }, [requestedTab, needsTermsOnly]);
 
   const finishNavigation = (profile: UserProfile) => {
     onAuthenticated?.(profile);
@@ -418,36 +428,37 @@ export function AuthPortalGate({
     setView("forgot");
   };
 
-  return (
-    <main className="flex-1 flex flex-col items-center justify-center bg-canvas px-4 py-8 sm:py-12 min-h-screen">
-      <div className="w-full max-w-xl space-y-6">
-        {/* Brand Header */}
-        <div className="text-center space-y-2.5">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-border bg-surface text-xs font-semibold text-charcoal-700 shadow-warm-sm">
-            <Sparkles className="h-3.5 w-3.5 text-primary" />
-            <span>WhatKind | Personality, Thinking &amp; Values</span>
+  const wrapperContent = (
+    <div className="w-full max-w-xl mx-auto space-y-6">
+        {/* Brand Header (standalone pages only; embedded showcase provides its own section heading) */}
+        {!embedded && (
+          <div className="text-center space-y-2.5">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-border bg-surface text-xs font-semibold text-charcoal-700 shadow-warm-sm">
+              <Sparkles className="h-3.5 w-3.5 text-primary" />
+              <span>WhatKind | Personality, Thinking &amp; Values</span>
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-charcoal-900 font-sans">
+              {view === "terms_only"
+                ? "Updated Terms of Service"
+                : view === "recovery_banner"
+                  ? "Account Created"
+                  : view === "forgot" || view === "reset_success"
+                    ? "Recover Your Account"
+                    : view === "register"
+                      ? "Create Your Account"
+                      : "Sign In to Continue"}
+            </h1>
+            <p className="text-xs sm:text-sm text-charcoal-700 max-w-md mx-auto leading-relaxed">
+              {view === "terms_only"
+                ? "One quick nod to our latest terms—then back to discovering WhatKind you are."
+                : view === "recovery_banner"
+                  ? "Your WhatKind account is ready. Save your one-time backup recovery code below before jumping in."
+                  : view === "forgot" || view === "reset_success"
+                    ? "Lost your password? That's the WhatKind of hiccup your backup recovery code was built for."
+                    : "Sign in or create a one-time account to uncover WhatKind of personality, mind, and values drive you."}
+            </p>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-charcoal-900 font-sans">
-            {view === "terms_only"
-              ? "Updated Terms of Service"
-              : view === "recovery_banner"
-                ? "Account Created"
-                : view === "forgot" || view === "reset_success"
-                  ? "Recover Your Account"
-                  : view === "register"
-                    ? "Create Your Account"
-                    : "Sign In to Continue"}
-          </h1>
-          <p className="text-xs sm:text-sm text-charcoal-700 max-w-md mx-auto leading-relaxed">
-            {view === "terms_only"
-              ? "One quick nod to our latest terms—then back to discovering WhatKind you are."
-              : view === "recovery_banner"
-                ? "Your WhatKind account is ready. Save your one-time backup recovery code below before jumping in."
-                : view === "forgot" || view === "reset_success"
-                  ? "Lost your password? That's the WhatKind of hiccup your backup recovery code was built for."
-                  : "Sign in or create a one-time account to uncover WhatKind of personality, mind, and values drive you."}
-          </p>
-        </div>
+        )}
 
         {/* Main Tactile Surface Card */}
         <div className="rounded-tactile border border-border bg-surface p-5 sm:p-8 shadow-warm-xl space-y-6 text-charcoal-900">
@@ -1146,6 +1157,15 @@ export function AuthPortalGate({
           (v{DEFAULT_TC_VERSION}).
         </p>
       </div>
+  );
+
+  if (embedded) {
+    return wrapperContent;
+  }
+
+  return (
+    <main className="flex-1 flex flex-col items-center justify-center bg-canvas px-4 py-8 sm:py-12 min-h-screen">
+      {wrapperContent}
     </main>
   );
 }

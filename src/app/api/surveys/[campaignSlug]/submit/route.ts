@@ -16,6 +16,7 @@ import {
 } from "@/lib/respondent-auth";
 import { SurveySubmissionSchema } from "@/lib/schema";
 import { calculatePsychometrics } from "@/lib/scoring";
+import { createShareToken } from "@/lib/share-token";
 import { DEFAULT_TC_VERSION, DEFAULT_TERMS_AND_CONDITIONS } from "@/lib/terms";
 import { computeTermsChecksum } from "@/lib/terms-server";
 import type { PsychometricResult, SurveySchemaDefinition } from "@/types/survey";
@@ -250,6 +251,7 @@ export async function POST(
         success: true,
         message: "Survey response and verifiable consent logged successfully.",
         submissionId: result.responseId,
+        shareToken: createShareToken(result.responseId),
         referenceId: result.referenceId,
         consentedAt: result.agreedAt.toISOString(),
         tcChecksum: result.tcChecksum,

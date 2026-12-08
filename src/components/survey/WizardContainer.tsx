@@ -35,6 +35,7 @@ interface WizardContainerProps {
 
 interface SubmissionReceipt {
   referenceId: string;
+  shareToken?: string;
   consentedAt: string;
   tcChecksum: string;
 }
@@ -43,6 +44,7 @@ interface SubmitApiResponse {
   error?: string;
   code?: string;
   referenceId?: string;
+  shareToken?: string;
   consentedAt?: string;
   tcChecksum?: string;
 }
@@ -129,11 +131,12 @@ export function WizardContainer({
             (initialStoredProfile?.profileToken != null &&
               latest.profileToken === initialStoredProfile.profileToken);
 
-          if (latest && hasEnrichedAnalysis && matchesActiveToken) {
+          if (latest && hasEnrichedAnalysis && matchesActiveToken && Boolean(latest.shareToken)) {
             if (!isCancelled) {
               setPsychometricResult(latest.result);
               setSubmissionReceipt({
                 referenceId: latest.referenceId,
+                shareToken: latest.shareToken,
                 consentedAt: latest.consentedAt,
                 tcChecksum: latest.tcChecksum,
               });
@@ -160,6 +163,7 @@ export function WizardContainer({
                   {
                     result: PsychometricResult | null;
                     referenceId: string;
+                    shareToken?: string;
                     consentedAt: string;
                     tcChecksum: string;
                   }
@@ -171,6 +175,7 @@ export function WizardContainer({
                 saveLatestResult(campaignSlug, {
                   result: remoteEntry.result,
                   referenceId: remoteEntry.referenceId,
+                  shareToken: remoteEntry.shareToken,
                   consentedAt: remoteEntry.consentedAt,
                   tcChecksum: remoteEntry.tcChecksum,
                   profileToken: activeProfile?.profileToken,
@@ -179,6 +184,7 @@ export function WizardContainer({
                   setPsychometricResult(remoteEntry.result);
                   setSubmissionReceipt({
                     referenceId: remoteEntry.referenceId,
+                    shareToken: remoteEntry.shareToken,
                     consentedAt: remoteEntry.consentedAt,
                     tcChecksum: remoteEntry.tcChecksum,
                   });
@@ -203,6 +209,7 @@ export function WizardContainer({
               setPsychometricResult(fallbackLatest.result);
               setSubmissionReceipt({
                 referenceId: fallbackLatest.referenceId,
+                shareToken: fallbackLatest.shareToken,
                 consentedAt: fallbackLatest.consentedAt,
                 tcChecksum: fallbackLatest.tcChecksum,
               });
@@ -358,6 +365,7 @@ export function WizardContainer({
       }
 
       const referenceId = data.referenceId || "";
+      const shareToken = data.shareToken;
       const consentedAt = data.consentedAt || new Date().toISOString();
       const tcChecksum = data.tcChecksum || "";
 
@@ -367,6 +375,7 @@ export function WizardContainer({
       saveLatestResult(campaignSlug, {
         result: calculatedPsychometrics,
         referenceId,
+        shareToken,
         consentedAt,
         tcChecksum,
         profileToken: activeProfileToken,
@@ -374,6 +383,7 @@ export function WizardContainer({
       setPsychometricResult(calculatedPsychometrics);
       setSubmissionReceipt({
         referenceId,
+        shareToken,
         consentedAt,
         tcChecksum,
       });
@@ -485,6 +495,7 @@ export function WizardContainer({
             schema={schema}
             campaignSlug={campaignSlug}
             referenceId={submissionReceipt.referenceId}
+            shareToken={submissionReceipt.shareToken}
             consentedAt={submissionReceipt.consentedAt}
             tcChecksum={submissionReceipt.tcChecksum}
             onRetake={handleResetDraft}

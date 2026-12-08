@@ -5,6 +5,7 @@ export const LATEST_RESULT_SCORING_VERSION = "2026-12-07-v2";
 export interface SavedLatestResult {
   result: PsychometricResult | null;
   referenceId: string;
+  shareToken?: string;
   consentedAt: string;
   tcChecksum: string;
   savedAt: string;

@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { LatestResultButton } from "@/components/survey/LatestResultButton";
+import { DashboardTour } from "@/components/survey/DashboardTour";
 import {
   ArrowRight,
   Brain,
@@ -32,6 +33,8 @@ export type QuizTabKey = "self-discovery" | "fun" | "all";
 interface CampaignTabsGridProps {
   campaigns: CampaignSummaryItem[];
   initialTab?: QuizTabKey;
+  profileToken?: string | null;
+  tourAutoStart?: boolean;
 }
 
 export function isFunCampaign(camp: Pick<CampaignSummaryItem, "category" | "testType">): boolean {
@@ -125,8 +128,19 @@ function getEngineChip(slug: string, testType?: string) {
 export function CampaignTabsGrid({
   campaigns,
   initialTab = "self-discovery",
+  profileToken,
+  tourAutoStart = true,
 }: CampaignTabsGridProps) {
   const [activeTab, setActiveTab] = useState<QuizTabKey>(initialTab);
+  const [tourStep, setTourStep] = useState<number | null>(null);
+  const [hasSavedLatestInDom, setHasSavedLatestInDom] = useState(false);
+
+  React.useEffect(() => {
+    if (tourStep !== 1) return;
+    setHasSavedLatestInDom(
+      document.querySelector('[data-tour-target="latest-result-btn"]') !== null
+    );
+  }, [tourStep, activeTab]);
 
   const selfDiscoveryCampaigns = campaigns.filter((c) => !isFunCampaign(c));
   const funCampaigns = campaigns.filter((c) => isFunCampaign(c));
@@ -195,6 +209,7 @@ export function CampaignTabsGrid({
 
         <div
           role="tablist"
+          data-tour-target="collections-tabs"
           aria-label="Quiz collections"
           className="inline-flex flex-wrap items-center gap-1.5 p-1 rounded-xl bg-canvas-subtle border border-border self-start sm:self-auto"
         >
@@ -238,10 +253,11 @@ export function CampaignTabsGrid({
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {visibleCampaigns.map((camp) => {
+          {visibleCampaigns.map((camp, idx) => {
             const badge = getCategoryBadge(camp.category);
             const engineChip = getEngineChip(camp.slug, camp.testType);
             const BadgeIcon = badge.icon;
+            const isFirstCard = idx === 0;
 
             return (
               <div
@@ -292,8 +308,18 @@ export function CampaignTabsGrid({
 
                   <div className="flex flex-wrap items-center gap-2">
                     <LatestResultButton slug={camp.slug} />
+                    {isFirstCard && tourStep === 1 && !hasSavedLatestInDom && (
+                      <span
+                        data-tour-target="latest-result-preview"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-border bg-canvas-subtle text-charcoal-900 text-xs sm:text-sm font-semibold shadow-warm-xs"
+                      >
+                        <BarChart3 className="h-3.5 w-3.5 text-primary" />
+                        <span>Latest Result</span>
+                      </span>
+                    )}
                     <Link
                       href={`/s/${camp.slug}`}
+                      data-tour-target={isFirstCard ? "start-quiz-first" : undefined}
                       className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary hover:bg-primary-hover active:bg-primary-active text-white text-xs sm:text-sm font-semibold shadow-warm-sm transition-all hover:-translate-y-0.5"
                     >
                       <span>See WhatKind</span>
@@ -306,6 +332,11 @@ export function CampaignTabsGrid({
           })}
         </div>
       )}
+      <DashboardTour
+        profileToken={profileToken}
+        autoStart={tourAutoStart}
+        onStepChange={setTourStep}
+      />
     </div>
   );
 }

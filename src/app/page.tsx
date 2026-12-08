@@ -1,12 +1,16 @@
 import { getActiveCampaignSummaries } from "@/lib/campaigns-cache";
+import { db } from "@/lib/db";
 import { getAuthenticatedRespondent, serializeClientProfile } from "@/lib/respondent-auth";
 import { DEFAULT_TC_VERSION } from "@/lib/terms";
 import { AuthPortalGate } from "@/components/auth/AuthPortalGate";
+import { PreLoginShowcase } from "@/components/showcase/PreLoginShowcase";
 import { ProfileHeaderButton } from "@/components/profile/ProfileHeaderButton";
 import {
   CampaignTabsGrid,
   type QuizTabKey,
 } from "@/components/survey/CampaignTabsGrid";
+import { DashboardTourTrigger } from "@/components/survey/DashboardTour";
+import { UpdateLogButton } from "@/components/ui/UpdateLogButton";
 import { ShieldCheck, Brain, Award } from "lucide-react";
 
 export const dynamic = "force-dynamic";
@@ -19,7 +23,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
   const authUser = await getAuthenticatedRespondent();
 
   if (!authUser) {
-    return <AuthPortalGate />;
+    return <PreLoginShowcase />;
   }
 
   if (!authUser.tosAccepted || authUser.tosVersion !== DEFAULT_TC_VERSION) {
@@ -33,8 +37,12 @@ export default async function HomePage({ searchParams }: HomePageProps) {
 
   const clientProfile = serializeClientProfile(authUser);
 
-  // Query cached active campaign summaries (lightweight metadata, zero heavy JSON payloads)
-  const activeCampaigns = await getActiveCampaignSummaries();
+  // Query cached active campaign summaries & whether this account has completed any quiz yet
+  const [activeCampaigns, completedResponseCount] = await Promise.all([
+    getActiveCampaignSummaries(),
+    db.response.count({ where: { profileId: authUser.id } }),
+  ]);
+  const isNewUser = completedResponseCount === 0;
 
   const rawTab = searchParams?.tab;
   const initialTab: QuizTabKey =
@@ -49,7 +57,11 @@ export default async function HomePage({ searchParams }: HomePageProps) {
             <span className="h-2 w-2 rounded-full bg-success animate-pulse" />
             <span>Not your average quiz — discover WhatKind of mind you&apos;re working with</span>
           </div>
-          <ProfileHeaderButton initialProfile={clientProfile} />
+          <div className="flex flex-wrap items-center gap-2">
+            <UpdateLogButton compact />
+            <DashboardTourTrigger />
+            <ProfileHeaderButton initialProfile={clientProfile} />
+          </div>
         </div>
 
         {/* Editorial Hero Header */}
@@ -65,7 +77,12 @@ export default async function HomePage({ searchParams }: HomePageProps) {
         </div>
 
         {/* Tabbed Quiz Grid (Self-Discovery vs Fun & Fandom vs All) */}
-        <CampaignTabsGrid campaigns={activeCampaigns} initialTab={initialTab} />
+        <CampaignTabsGrid
+          campaigns={activeCampaigns}
+          initialTab={initialTab}
+          profileToken={clientProfile.profileToken}
+          tourAutoStart={isNewUser}
+        />
 
         {/* Value Proposition Badges */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 pt-4">

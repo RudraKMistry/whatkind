@@ -3,6 +3,7 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { getAuthenticatedRespondent } from "@/lib/respondent-auth";
 import { calculatePsychometrics } from "@/lib/scoring";
+import { createShareToken } from "@/lib/share-token";
 import type { SurveySchemaDefinition } from "@/types/survey";
 
 const LatestQuerySchema = z.object({
@@ -83,6 +84,7 @@ export async function POST(request: NextRequest) {
       latestBySlug[slug] = {
         result: psychometrics,
         referenceId: r.respondentRef || r.id,
+        shareToken: createShareToken(r.id),
         consentedAt: (r.consent?.agreedAt || r.createdAt).toISOString(),
         tcChecksum: r.consent?.tcChecksum || "",
         savedAt: r.createdAt.toISOString(),
