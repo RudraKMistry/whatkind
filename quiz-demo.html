@@ -1,0 +1,1779 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WhatKind — Kinetic Worlds Studio</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root { --background: #FBF9F5; --content: #F5F0E8; --card: #FFFFFF; --secondary: #F3EDE2; --border: #E7E2D8; --foreground: #1C1917; --muted-foreground: #78716C; --primary: #D97706; --primary-foreground: #FFFFFF; --success: #059669; --warning: #D97706; --error: #C2410C; --chart-2: #2563EB; --chart-5: #7C3AED; }
+    body { background-image: radial-gradient(circle at 12% 6%, rgba(217, 119, 6, 0.05), transparent 34%), radial-gradient(circle at 88% 12%, rgba(37, 99, 235, 0.04), transparent 32%); }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; overflow-x: hidden; }
+    .font-editorial { font-family: "Newsreader", "Iowan Old Style", "Palatino Linotype", Georgia, serif; }
+    .font-mono-tech { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .tab-strip::-webkit-scrollbar { height: 4px; }
+    .tab-strip::-webkit-scrollbar-thumb { background: var(--border); border-radius: 999px; }
+
+    .deck-card {
+      touch-action: pan-y;
+      user-select: none;
+      transition: transform 250ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease, box-shadow 200ms ease;
+    }
+    .deck-card.dragging { transition: none; cursor: grabbing; }
+    .touch-locked { touch-action: none; user-select: none; }
+
+    .foil-card {
+      transform-style: preserve-3d;
+      transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+
+    @keyframes msgRise {
+      0% { opacity: 0; transform: translateY(12px) scale(0.97); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .msg-rise { animation: msgRise 260ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+    @keyframes dotPulse {
+      0%, 80%, 100% { transform: translateY(0); opacity: 0.4; }
+      40% { transform: translateY(-4px); opacity: 1; }
+    }
+    .dot-1 { animation: dotPulse 1.1s infinite 0s; }
+    .dot-2 { animation: dotPulse 1.1s infinite 0.16s; }
+    .dot-3 { animation: dotPulse 1.1s infinite 0.32s; }
+
+    @keyframes floatDelta {
+      0% { opacity: 0; transform: translateY(8px) scale(0.9); }
+      20% { opacity: 1; transform: translateY(0) scale(1); }
+      100% { opacity: 0; transform: translateY(-16px) scale(0.95); }
+    }
+    .delta-float { animation: floatDelta 1.25s ease-out forwards; }
+
+    @keyframes shockwavePop {
+      0% { opacity: 0.9; transform: scale(0.4); }
+      100% { opacity: 0; transform: scale(2.2); }
+    }
+    .shockwave { animation: shockwavePop 520ms ease-out forwards; }
+
+    @keyframes microShake {
+      0%, 100% { transform: translate(0, 0); }
+      25% { transform: translate(-1.5px, 1px); }
+      50% { transform: translate(1.5px, -1px); }
+      75% { transform: translate(-1px, -1.5px); }
+    }
+    .tension-shake { animation: microShake 0.14s infinite; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased min-h-screen flex flex-col">
+  <!-- Minimalist Swiss Exhibition Rail -->
+  <header class="sticky top-0 z-30 border-b border-[var(--border)] bg-[var(--background)]/95 backdrop-blur-md">
+    <div class="max-w-6xl mx-auto px-4 sm:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <span class="font-mono-tech text-xs font-bold px-2.5 py-1 bg-[var(--foreground)] text-[var(--background)] tracking-widest">
+          WK // STUDIO
+        </span>
+        <div class="flex items-baseline gap-2.5 min-w-0">
+          <span class="font-editorial text-lg sm:text-xl font-semibold tracking-tight truncate">
+            Living Interactive Worlds
+          </span>
+          <span id="world-index" class="hidden sm:inline font-mono-tech text-xs text-[var(--muted-foreground)]">
+            02 / 04
+          </span>
+        </div>
+      </div>
+
+      <button
+        id="reset-btn"
+        type="button"
+        class="font-mono-tech text-xs uppercase tracking-wider px-3 py-1.5 border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] hover:text-[var(--primary)] transition-colors cursor-pointer"
+      >
+        ↺ Reset World
+      </button>
+    </div>
+
+    <div class="max-w-6xl mx-auto px-4 sm:px-8">
+      <nav class="tab-strip flex items-stretch gap-5 overflow-x-auto border-t border-[var(--border)]/70" aria-label="Exhibition Worlds">
+        <button type="button" data-tab="attachment" class="world-tab shrink-0 py-2.5 text-left border-b-2 transition-all cursor-pointer">
+          <span class="font-mono-tech text-xs opacity-60 mr-1.5">01</span>
+          <span class="text-xs font-bold tracking-wide uppercase">Attachment · Gravity Field</span>
+        </button>
+        <button type="button" data-tab="enneagram" class="world-tab shrink-0 py-2.5 text-left border-b-2 transition-all cursor-pointer">
+          <span class="font-mono-tech text-xs opacity-60 mr-1.5">02</span>
+          <span class="text-xs font-bold tracking-wide uppercase">Enneagram · Harmonic Mandala</span>
+        </button>
+        <button type="button" data-tab="rpg" class="world-tab shrink-0 py-2.5 text-left border-b-2 transition-all cursor-pointer">
+          <span class="font-mono-tech text-xs opacity-60 mr-1.5">03</span>
+          <span class="text-xs font-bold tracking-wide uppercase">Real-World RPG · Trials</span>
+        </button>
+        <button type="button" data-tab="apocalypse" class="world-tab shrink-0 py-2.5 text-left border-b-2 transition-all cursor-pointer">
+          <span class="font-mono-tech text-xs opacity-60 mr-1.5">04</span>
+          <span class="text-xs font-bold tracking-wide uppercase">Apocalypse · Recon Deck</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="stage" class="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-8 py-6 sm:py-8 min-w-0"></main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const stage = document.getElementById("stage");
+      const resetBtn = document.getElementById("reset-btn");
+      const worldIndexEl = document.getElementById("world-index");
+      const tabButtons = Array.from(document.querySelectorAll(".world-tab"));
+
+      let activeTab = "enneagram";
+      let timers = [];
+      let rafIds = [];
+      let observers = [];
+      let themeListeners = [];
+
+      function addTimer(id) { timers.push(id); return id; }
+      function addRaf(id) { rafIds.push(id); return id; }
+      function addObs(obs) { observers.push(obs); return obs; }
+      function addThemeListener(fn) {
+        window.addEventListener("themechange", fn);
+        themeListeners.push(fn);
+      }
+
+      function cleanupAll() {
+        timers.forEach((id) => { clearTimeout(id); clearInterval(id); });
+        rafIds.forEach((id) => cancelAnimationFrame(id));
+        observers.forEach((obs) => obs.disconnect());
+        themeListeners.forEach((fn) => window.removeEventListener("themechange", fn));
+        timers = [];
+        rafIds = [];
+        observers = [];
+        themeListeners = [];
+      }
+
+      function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+      function esc(s) {
+        return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+      }
+
+      function readTheme() {
+        const cs = getComputedStyle(document.documentElement);
+        const get = (name, fb) => (cs.getPropertyValue(name) || "").trim() || fb;
+        return {
+          bg: get("--background", "#FBF9F5"),
+          content: get("--content", "#F5F0E8"),
+          card: get("--card", "#FFFFFF"),
+          border: get("--border", "#E7E2D8"),
+          fg: get("--foreground", "#1C1917"),
+          muted: get("--muted-foreground", "#78716C"),
+          primary: get("--primary", "#D97706"),
+          primaryFg: get("--primary-foreground", "#FFFFFF"),
+          success: get("--success", "#059669"),
+          warning: get("--warning", "#D97706"),
+          error: get("--error", "#C2410C"),
+          chart2: get("--chart-2", "#2563EB"),
+          chart5: get("--chart-5", "#7C3AED"),
+        };
+      }
+
+      function syncHiDpiCanvas(canvas) {
+        const rect = canvas.getBoundingClientRect();
+        const w = Math.max(260, Math.round(rect.width));
+        const h = Math.max(220, Math.round(rect.height));
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        canvas.width = w * dpr;
+        canvas.height = h * dpr;
+        const ctx = canvas.getContext("2d");
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return { ctx, w, h };
+      }
+
+      function initialState() {
+        return {
+          attachment: {
+            step: 0,
+            chatLog: [
+              { from: "them", text: "Hey... can we talk tomorrow instead? Not mad, just really drained right now.", time: "11:42 PM" },
+            ],
+            chatPhase: 0,
+            ghostDone: false,
+            bpm: 72,
+            chat1: null,
+            chat2: null,
+            orbNormX: 0.34,
+            orbNormY: 0.45,
+            trust: 64,
+            friendKey: null,
+          },
+          enneagram: {
+            deckIndex: 0,
+            swipes: [],
+            cardStartTs: Date.now(),
+            podium: [],
+            done: false,
+            inspectedType: null,
+            phase: 0,
+          },
+          rpg: {
+            step: 0,
+            memory: { phase: "ready", pattern: [1, 3, 5, 8], picks: [], hits: 0, ms: 0, startTs: 0 },
+            reflex: { phase: "ready", round: 0, amberSlot: 0, blueSlot: 3, roundStart: 0, times: [], hits: 0, adaptHits: 0, mistakes: 0, shockwave: false, orbitAngle: 0 },
+            lockpick: { phase: "ready", pct: 0, snapped: false, lockedPct: 0 },
+            pack: [],
+            packHint: "",
+          },
+          apocalypse: {
+            step: 0,
+            hud: { supplies: 52, morale: 66, trust: 54, risk: 24 },
+            lastDeltas: null,
+            choices: {},
+            panicSeconds: 10.0,
+            panicPaused: false,
+            panicFroze: false,
+            friendKey: "maya",
+          },
+        };
+      }
+
+      let state = initialState();
+
+      function updateNav() {
+        const idxMap = { attachment: "01 / 04", enneagram: "02 / 04", rpg: "03 / 04", apocalypse: "04 / 04" };
+        worldIndexEl.textContent = idxMap[activeTab];
+        tabButtons.forEach((btn) => {
+          const on = btn.dataset.tab === activeTab;
+          btn.className = on
+            ? "world-tab shrink-0 py-2.5 text-left border-b-2 border-[var(--primary)] text-[var(--foreground)] transition-all cursor-pointer"
+            : "world-tab shrink-0 py-2.5 text-left border-b-2 border-transparent text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-all cursor-pointer";
+        });
+      }
+
+      function switchTab(t) {
+        cleanupAll();
+        activeTab = t;
+        if (t === "enneagram" && !state.enneagram.done) state.enneagram.cardStartTs = Date.now();
+        render();
+      }
+
+      tabButtons.forEach((b) => b.addEventListener("click", () => switchTab(b.dataset.tab)));
+      resetBtn.addEventListener("click", () => {
+        cleanupAll();
+        state[activeTab] = initialState()[activeTab];
+        render();
+      });
+
+      // =========================================================================
+      // WORLD 01: ATTACHMENT — BPM MESSENGER + SPACETIME VERLET + IRIS DIAL
+      // =========================================================================
+      const ATT_REPLIES_1 = [
+        { id: "calm", chip: "Rest up — here tomorrow", full: "Got it, rest up tonight. I'm around tomorrow whenever you feel up to talking.", ax: -18, av: -8, bpm: 68, reflex: "De-escalator", follow: "Thank you for being chill about it. Still on for Friday?" },
+        { id: "call", chip: "Can I call 2 mins?", full: "Wait, is everything okay? Can I call you for two minutes before you sleep?", ax: 10, av: -16, bpm: 94, reflex: "Fixer", follow: "Yeah nothing bad, just wiped out. Let's catch up Friday?" },
+        { id: "overthink", chip: "all good??", full: "all good?? did I do something earlier?", ax: 24, av: 4, bpm: 112, reflex: "Anxious Analyzer", follow: "Nothing you did! Promise. Social battery just hit 0." },
+        { id: "mute", chip: "👍 (reply tomorrow)", full: "👍", ax: 4, av: 24, bpm: 78, reflex: "Withdrawer", follow: "Hey — sorry again about last night. Still on for Friday?" },
+      ];
+      const ATT_REPLIES_2 = [
+        { id: "direct", chip: "Lock Friday at 7", full: "Totally get being wiped — let's lock Friday at 7 so we don't drift again.", ax: -8, av: -10, bpm: 66, reflex: "Direct Anchor" },
+        { id: "brush", chip: "No worries at all!!", full: "No worries at all!! Whenever works for you!", ax: 16, av: 10, bpm: 88, reflex: "Peacekeeper" },
+        { id: "ghost", chip: "Leave on Read", full: "[Left on Read · Let them double-text first]", ax: 6, av: 26, bpm: 82, reflex: "Cool Guard" },
+        { id: "replan", chip: "Coffee on me Friday", full: "Still on — coffee's on me Friday, zero heavy talks needed.", ax: -4, av: -12, bpm: 70, reflex: "Warm Bridge" },
+      ];
+
+      function computeAttachment() {
+        const s = state.attachment;
+        const c1 = ATT_REPLIES_1.find((r) => r.id === s.chat1) || ATT_REPLIES_1[0];
+        const c2 = ATT_REPLIES_2.find((r) => r.id === s.chat2) || ATT_REPLIES_2[0];
+        const distNorm = clamp(Math.hypot(0.72 - s.orbNormX, 0.50 - s.orbNormY) / 0.65, 0, 1);
+        const closeness = 1 - distNorm;
+        const openness = clamp(1 - s.orbNormY, 0, 1);
+        const avoidance = clamp(Math.round(52 + (0.5 - closeness) * 52 + (50 - s.trust) * 0.34 + c1.av + c2.av), 8, 94);
+        const vigilance = clamp(Math.round(46 + (closeness - 0.5) * 24 + (100 - s.trust) * 0.22 + c1.ax + c2.ax), 8, 94);
+
+        let style = "Secure Anchor", tagline = "Steady warmth without losing your center.", detail = "You lean into closeness without spiraling and honor solo space without slamming the door.";
+        if (vigilance >= 52 && avoidance < 50) {
+          style = "Anxious Seeker"; tagline = "High emotional radar — deeply loyal, quick to feel subtle shifts.";
+          detail = "Your radar catches micro-changes in tone immediately; clarity and quick reassurance settle your engine fast.";
+        } else if (vigilance < 52 && avoidance >= 50) {
+          style = "Self-Reliant Lone Wolf"; tagline = "Cool composure — independent, steady, hard to rattle.";
+          detail = "You weather storms solo and protect autonomy first, sometimes pulling back before others even notice tension.";
+        } else if (vigilance >= 52 && avoidance >= 50) {
+          style = "Guarded Strategist"; tagline = "Craves real depth — while keeping one hand on the drawbridge.";
+          detail = "You feel things intensely beneath a calm exterior and test consistency carefully before lowering your guard.";
+        }
+        return { avoidance, vigilance, style, tagline, detail, reflex: c1.reflex, speak: openness >= 0.5 ? "Direct Speaker" : "Quiet Observer" };
+      }
+
+      function renderAttachment() {
+        const s = state.attachment;
+
+        if (s.step === 0) {
+          const replies = s.chatPhase === 0 ? ATT_REPLIES_1 : s.chatPhase === 2 ? ATT_REPLIES_2 : [];
+          stage.innerHTML = `
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+              <div class="lg:col-span-5 space-y-5">
+                <div class="font-mono-tech text-xs uppercase tracking-widest text-[var(--primary)]">Act I / III · Emotional Pulse &amp; Thread</div>
+                <h1 class="font-editorial text-3xl sm:text-4xl font-semibold leading-tight">
+                  11:42 PM. Someone you care about pulls back mid-week.
+                </h1>
+                <p class="text-sm text-[var(--muted-foreground)] leading-relaxed">
+                  Hovering or sending a reply shifts your live emotional pulse monitor in real time.
+                </p>
+
+                <!-- Warm Washi-Sand Pulse Oscilloscope -->
+                <div class="p-4 border border-[var(--border)] bg-[var(--content)]">
+                  <div class="flex items-center justify-between font-mono-tech text-xs mb-2">
+                    <span class="text-[var(--muted-foreground)]">AUTONOMIC PULSE</span>
+                    <span id="bpm-val" class="font-extrabold text-[var(--primary)]">${s.bpm} BPM</span>
+                  </div>
+                  <canvas id="bpm-canvas" class="block w-full h-16"></canvas>
+                </div>
+              </div>
+
+              <div class="lg:col-span-7 space-y-4">
+                <div class="border border-[var(--border)] bg-[var(--card)] shadow-md overflow-hidden">
+                  <div class="px-5 py-3.5 border-b border-[var(--border)] bg-[var(--content)] flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                      <div class="w-9 h-9 rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] grid place-items-center text-xs font-extrabold">AK</div>
+                      <div>
+                        <div class="text-sm font-bold">Alex</div>
+                        <div class="text-xs text-[var(--muted-foreground)]">${s.chatPhase === 1 ? "typing..." : "Active just now"}</div>
+                      </div>
+                    </div>
+                    <span class="font-mono-tech text-xs text-[var(--muted-foreground)]">11:42 PM</span>
+                  </div>
+
+                  <div id="chat-scroll" class="p-5 space-y-3.5 min-h-[220px] max-h-[285px] overflow-y-auto bg-[var(--background)]">
+                    ${s.chatLog.map((m) => `
+                      <div class="msg-rise flex ${m.from === "me" ? "justify-end" : "justify-start"}">
+                        <div class="max-w-[82%] px-4 py-2.5 text-sm leading-relaxed shadow-sm ${
+                          m.from === "me" ? "bg-[var(--primary)] text-[var(--primary-foreground)] rounded-2xl rounded-br-none" : "bg-[var(--card)] border border-[var(--border)] rounded-2xl rounded-bl-none"
+                        }">
+                          <div>${esc(m.text)}</div>
+                          <div class="font-mono-tech text-xs opacity-75 mt-1 text-right">${esc(m.time)}</div>
+                        </div>
+                      </div>
+                    `).join("")}
+                    ${s.chatPhase === 1 ? `<div class="flex justify-start"><div class="px-4 py-3 rounded-2xl bg-[var(--card)] border border-[var(--border)] flex gap-1.5"><span class="w-2 h-2 rounded-full bg-[var(--muted-foreground)] dot-1"></span><span class="w-2 h-2 rounded-full bg-[var(--muted-foreground)] dot-2"></span><span class="w-2 h-2 rounded-full bg-[var(--muted-foreground)] dot-3"></span></div></div>` : ""}
+                  </div>
+
+                  <div class="px-5 py-2.5 border-t border-[var(--border)] bg-[var(--content)]/70 flex items-center gap-2">
+                    <span class="font-mono-tech text-xs font-bold text-[var(--primary)]">DRAFT&gt;</span>
+                    <span id="ghost-draft" class="font-mono-tech text-xs text-[var(--muted-foreground)] truncate">${s.ghostDone ? "Choose your reply below..." : "Wait did I say someth—"}</span>
+                  </div>
+                </div>
+
+                <div class="flex flex-wrap gap-2">
+                  ${replies.map((r) => `
+                    <button type="button" data-reply="${r.id}" data-bpm="${r.bpm}" class="chat-chip px-4 py-2.5 border border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)] hover:bg-[var(--primary)] hover:text-[var(--primary-foreground)] text-xs font-bold transition-all cursor-pointer shadow-sm">
+                      ${esc(r.chip)}
+                    </button>
+                  `).join("")}
+                </div>
+              </div>
+            </div>
+          `;
+
+          const bpmC = document.getElementById("bpm-canvas");
+          let bm = syncHiDpiCanvas(bpmC), colors = readTheme(), phase = 0, targetBpm = s.bpm, curBpm = s.bpm;
+          addObs(new ResizeObserver(() => { bm = syncHiDpiCanvas(bpmC); })).observe(bpmC);
+          addThemeListener(() => { colors = readTheme(); });
+          function drawBpm() {
+            const { ctx, w, h } = bm;
+            curBpm += (targetBpm - curBpm) * 0.08;
+            phase += (curBpm / 60) * 0.14;
+            ctx.clearRect(0, 0, w, h);
+            ctx.strokeStyle = curBpm > 92 ? colors.error : colors.primary;
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            for (let x = 0; x <= w; x += 3) {
+              const cycle = ((x / w) * 3.5 + phase) % 1;
+              let spike = 0;
+              if (cycle > 0.42 && cycle < 0.48) spike = -h * 0.34;
+              else if (cycle >= 0.48 && cycle < 0.53) spike = h * 0.25;
+              else if (cycle >= 0.53 && cycle < 0.58) spike = -h * 0.12;
+              const y = h / 2 + spike + Math.sin(x * 0.05 + phase * 2) * 2;
+              if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+            addRaf(requestAnimationFrame(drawBpm));
+          }
+          addRaf(requestAnimationFrame(drawBpm));
+
+          if (!s.ghostDone && s.chatPhase === 0) {
+            const gd = document.getElementById("ghost-draft");
+            const phrase = "Wait did I say something wrong?";
+            let i = 14, dir = 1;
+            const iv = addTimer(setInterval(() => {
+              if (!gd) { clearInterval(iv); return; }
+              i += dir; if (i >= phrase.length) dir = -2;
+              if (i <= 0) { clearInterval(iv); s.ghostDone = true; gd.textContent = "Choose your reply below..."; return; }
+              gd.textContent = phrase.slice(0, i) + "|";
+            }, 40));
+          }
+          const box = document.getElementById("chat-scroll");
+          if (box) box.scrollTop = box.scrollHeight;
+
+          const bpmEl = document.getElementById("bpm-val");
+          stage.querySelectorAll(".chat-chip").forEach((btn) => {
+            btn.addEventListener("mouseenter", () => { targetBpm = Number(btn.dataset.bpm); if (bpmEl) bpmEl.textContent = targetBpm + " BPM"; });
+            btn.addEventListener("mouseleave", () => { targetBpm = s.bpm; if (bpmEl) bpmEl.textContent = s.bpm + " BPM"; });
+            btn.addEventListener("click", () => {
+              cleanupAll();
+              s.ghostDone = true;
+              const id = btn.dataset.reply;
+              if (s.chatPhase === 0) {
+                const p = ATT_REPLIES_1.find((r) => r.id === id);
+                s.chat1 = id; s.bpm = p.bpm;
+                s.chatLog.push({ from: "me", text: p.full, time: "11:43 PM · Read" });
+                s.chatPhase = 1; render();
+                addTimer(setTimeout(() => { s.chatLog.push({ from: "them", text: p.follow, time: "11:44 PM" }); s.chatPhase = 2; render(); }, 600));
+              } else if (s.chatPhase === 2) {
+                const p = ATT_REPLIES_2.find((r) => r.id === id);
+                s.chat2 = id; s.bpm = p.bpm;
+                s.chatLog.push({ from: "me", text: p.full, time: "11:45 PM" });
+                s.chatPhase = 3; render();
+                addTimer(setTimeout(() => { s.step = 1; render(); }, 550));
+              }
+            });
+          });
+          return;
+        }
+
+        // ACT II: WARPED GRAVITY MESH + VERLET ELASTIC TETHER (WARM WASHI-SAND!)
+        if (s.step === 1) {
+          stage.innerHTML = `
+            <div class="space-y-4">
+              <div class="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border)] pb-3">
+                <div>
+                  <div class="font-mono-tech text-xs uppercase tracking-widest text-[var(--primary)]">Act II / III · Gravity Field &amp; Verlet Tether</div>
+                  <h2 class="font-editorial text-2xl sm:text-3xl font-semibold mt-0.5">Drag YOU — watch the field warp and the cord respond</h2>
+                </div>
+                <div id="orb-status" class="font-mono-tech text-xs font-bold px-3 py-1.5 border border-[var(--border)] bg-[var(--content)] text-[var(--primary)]">
+                  CLOSE &amp; CANDID
+                </div>
+              </div>
+
+              <div class="relative w-full h-[360px] sm:h-[400px] border border-[var(--border)] bg-[var(--content)]/60 overflow-hidden">
+                <canvas id="verlet-canvas" class="touch-locked block w-full h-full cursor-grab"></canvas>
+                <div class="pointer-events-none absolute top-3 left-4 font-mono-tech text-xs text-[var(--muted-foreground)]">▲ SPEAK OUT LOUD</div>
+                <div class="pointer-events-none absolute bottom-3 left-4 font-mono-tech text-xs text-[var(--muted-foreground)]">▼ HOLD IT INSIDE</div>
+                <div class="pointer-events-none absolute bottom-3 right-4 font-mono-tech text-xs text-[var(--muted-foreground)]">DRAG YOUR ORB</div>
+              </div>
+
+              <div class="flex items-center justify-between pt-1">
+                <button type="button" id="att-b0" class="font-mono-tech text-xs uppercase px-4 py-2 border border-[var(--border)] bg-[var(--card)] cursor-pointer">← Thread</button>
+                <button type="button" id="att-n2" class="font-mono-tech text-xs uppercase font-bold px-6 py-2.5 bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">Lock Orbit →</button>
+              </div>
+            </div>
+          `;
+
+          const canvas = document.getElementById("verlet-canvas");
+          const statusEl = document.getElementById("orb-status");
+          let metrics = syncHiDpiCanvas(canvas), colors = readTheme();
+          const N = 16;
+          const nodes = Array.from({ length: N }, (_, i) => ({
+            x: metrics.w * (s.orbNormX + (0.72 - s.orbNormX) * (i / (N - 1))),
+            y: metrics.h * (s.orbNormY + (0.50 - s.orbNormY) * (i / (N - 1))),
+            ox: 0, oy: 0,
+          }));
+          nodes.forEach((n) => { n.ox = n.x; n.oy = n.y; });
+
+          let dragging = false, pulse = 0;
+          function updateStatus() {
+            const d = Math.hypot(0.72 - s.orbNormX, 0.50 - s.orbNormY);
+            const close = d < 0.32, vocal = s.orbNormY < 0.5;
+            if (statusEl) statusEl.textContent = close && vocal ? "CLOSE & CANDID · HIGH RESONANCE"
+              : close ? "CLOSE & GENTLE · QUIET ANCHOR"
+              : vocal ? "WIDE & FIRM · CLEAR BOUNDARY" : "ORBITING WIDE · SOLO GUARD";
+          }
+          updateStatus();
+
+          function onPt(e) {
+            const r = canvas.getBoundingClientRect();
+            s.orbNormX = clamp((e.clientX - r.left) / r.width, 0.08, 0.88);
+            s.orbNormY = clamp((e.clientY - r.top) / r.height, 0.14, 0.86);
+            updateStatus();
+          }
+          canvas.addEventListener("pointerdown", (e) => { dragging = true; canvas.setPointerCapture(e.pointerId); onPt(e); });
+          canvas.addEventListener("pointermove", (e) => { if (dragging) onPt(e); });
+          canvas.addEventListener("pointerup", () => { dragging = false; });
+          canvas.addEventListener("pointercancel", () => { dragging = false; });
+          addObs(new ResizeObserver(() => { metrics = syncHiDpiCanvas(canvas); })).observe(canvas);
+          addThemeListener(() => { colors = readTheme(); });
+
+          function loop() {
+            const { ctx, w, h } = metrics;
+            const themX = w * 0.72, themY = h * 0.50;
+            const youX = w * s.orbNormX, youY = h * s.orbNormY;
+            pulse += 0.04;
+            ctx.clearRect(0, 0, w, h);
+
+            // Warped Spacetime Lattice in Warm Ink
+            ctx.strokeStyle = colors.border;
+            ctx.lineWidth = 1;
+            const cols = 18, rows = 10;
+            for (let gx = 0; gx <= cols; gx++) {
+              ctx.beginPath();
+              for (let gy = 0; gy <= rows; gy++) {
+                let px = (gx / cols) * w, py = (gy / rows) * h;
+                const d1 = Math.hypot(px - youX, py - youY) + 32;
+                const d2 = Math.hypot(px - themX, py - themY) + 32;
+                px += ((youX - px) / d1) * (900 / d1) + ((themX - px) / d2) * (620 / d2);
+                py += ((youY - py) / d1) * (900 / d1) + ((themY - py) / d2) * (620 / d2);
+                if (gy === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+              }
+              ctx.stroke();
+            }
+            for (let gy = 0; gy <= rows; gy++) {
+              ctx.beginPath();
+              for (let gx = 0; gx <= cols; gx++) {
+                let px = (gx / cols) * w, py = (gy / rows) * h;
+                const d1 = Math.hypot(px - youX, py - youY) + 32;
+                const d2 = Math.hypot(px - themX, py - themY) + 32;
+                px += ((youX - px) / d1) * (900 / d1) + ((themX - px) / d2) * (620 / d2);
+                py += ((youY - py) / d1) * (900 / d1) + ((themY - py) / d2) * (620 / d2);
+                if (gx === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+              }
+              ctx.stroke();
+            }
+
+            // True 1:1 orbital rings
+            const minD = Math.min(w, h);
+            [0.24, 0.44, 0.66].forEach((rt) => {
+              ctx.beginPath(); ctx.arc(themX, themY, minD * rt, 0, Math.PI * 2);
+              ctx.setLineDash([4, 6]); ctx.strokeStyle = colors.muted; ctx.globalAlpha = 0.35; ctx.stroke();
+            });
+            ctx.globalAlpha = 1;
+            ctx.setLineDash([]);
+
+            // Verlet tether
+            nodes[0].x = youX; nodes[0].y = youY;
+            nodes[N - 1].x = themX; nodes[N - 1].y = themY;
+            const span = Math.hypot(themX - youX, themY - youY);
+            const segLen = Math.max(6, (span * 0.96) / (N - 1));
+            for (let i = 1; i < N - 1; i++) {
+              const p = nodes[i], vx = (p.x - p.ox) * 0.92, vy = (p.y - p.oy) * 0.92;
+              p.ox = p.x; p.oy = p.y; p.x += vx; p.y += vy + 0.34;
+            }
+            for (let it = 0; it < 8; it++) {
+              for (let i = 0; i < N - 1; i++) {
+                const a = nodes[i], b = nodes[i + 1], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 0.001;
+                const diff = ((segLen - d) / d) * 0.5;
+                if (i > 0) { a.x -= dx * diff; a.y -= dy * diff; }
+                if (i + 1 < N - 1) { b.x += dx * diff; b.y += dy * diff; }
+              }
+            }
+
+            const distNorm = clamp(span / (w * 0.55), 0, 1);
+            const activeColor = distNorm < 0.45 ? colors.success : s.orbNormY < 0.5 ? colors.error : colors.chart2;
+
+            ctx.beginPath(); ctx.moveTo(nodes[0].x, nodes[0].y);
+            for (let i = 1; i < N; i++) ctx.lineTo(nodes[i].x, nodes[i].y);
+            ctx.strokeStyle = activeColor; ctx.lineWidth = 3.2 - distNorm * 1.4; ctx.stroke();
+
+            const openness = 1 - s.orbNormY;
+            for (let ring = 0; ring < 2; ring++) {
+              ctx.beginPath();
+              ctx.arc(youX, youY, 28 + openness * 28 + ring * 12 + Math.sin(pulse + ring) * 4, 0, Math.PI * 2);
+              ctx.strokeStyle = activeColor;
+              ctx.globalAlpha = (0.35 + openness * 0.3) / (ring + 1);
+              ctx.lineWidth = 1.6; ctx.stroke();
+            }
+            ctx.globalAlpha = 1;
+
+            ctx.beginPath(); ctx.arc(themX, themY, 24, 0, Math.PI * 2);
+            ctx.fillStyle = colors.card; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = colors.fg; ctx.stroke();
+            ctx.fillStyle = colors.fg; ctx.font = "700 12px monospace"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+            ctx.fillText("THEM", themX, themY);
+
+            ctx.beginPath(); ctx.arc(youX, youY, 24, 0, Math.PI * 2);
+            ctx.fillStyle = activeColor; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = colors.card; ctx.stroke();
+            ctx.fillStyle = "#FFFFFF"; ctx.fillText("YOU", youX, youY);
+
+            addRaf(requestAnimationFrame(loop));
+          }
+          addRaf(requestAnimationFrame(loop));
+          document.getElementById("att-b0").addEventListener("click", () => { cleanupAll(); s.step = 0; render(); });
+          document.getElementById("att-n2").addEventListener("click", () => { cleanupAll(); s.step = 2; render(); });
+          return;
+        }
+
+        // ACT III: HOROLOGICAL IRIS SHIELD DIAL (WARM WASHI-SAND)
+        if (s.step === 2) {
+          const R = 140, cx = 210, cy = 186, arcLen = Math.PI * R, ratio = s.trust / 100;
+          const ang = Math.PI - ratio * Math.PI, kx = cx + R * Math.cos(ang), ky = cy - R * Math.sin(ang);
+          const lbl = s.trust < 30 ? "DRAWBRIDGE UP" : s.trust > 72 ? "GATE WIDE OPEN" : "SELECTIVE ACCESS";
+          const ticks = Array.from({ length: 25 }, (_, i) => {
+            const a = Math.PI - (i / 24) * Math.PI, r1 = R + 12, r2 = i % 6 === 0 ? R + 22 : R + 17;
+            return `<line x1="${(cx + r1 * Math.cos(a)).toFixed(1)}" y1="${(cy - r1 * Math.sin(a)).toFixed(1)}" x2="${(cx + r2 * Math.cos(a)).toFixed(1)}" y2="${(cy - r2 * Math.sin(a)).toFixed(1)}" stroke="var(--muted-foreground)" stroke-opacity="0.45" stroke-width="${i % 6 === 0 ? 2 : 1}" />`;
+          }).join("");
+
+          stage.innerHTML = `
+            <div class="max-w-2xl mx-auto p-6 sm:p-8 border border-[var(--border)] bg-[var(--card)] shadow-sm space-y-6 text-center">
+              <div class="space-y-1">
+                <div class="font-mono-tech text-xs uppercase tracking-widest text-[var(--primary)]">Act III / III · Escapement Iris Dial</div>
+                <h2 class="font-editorial text-2xl sm:text-3xl font-semibold">Sweep the brass crown to open or seal your inner circle</h2>
+              </div>
+
+              <div class="flex justify-center">
+                <svg id="shield-dial" viewBox="0 0 420 245" class="touch-locked w-full max-w-[440px] cursor-pointer overflow-visible">
+                  ${ticks}
+                  <path d="M ${cx - R} ${cy} A ${R} ${R} 0 0 1 ${cx + R} ${cy}" fill="none" stroke="var(--content)" stroke-width="14" stroke-linecap="round" />
+                  <path id="dial-fill" d="M ${cx - R} ${cy} A ${R} ${R} 0 0 1 ${cx + R} ${cy}" fill="none" stroke="var(--primary)" stroke-width="14" stroke-linecap="round"
+                    stroke-dasharray="${arcLen.toFixed(1)}" stroke-dashoffset="${(arcLen * (1 - ratio)).toFixed(1)}" />
+                  <g id="gear-ring" transform="translate(${cx}, ${cy}) rotate(${(ratio * 180).toFixed(1)})">
+                    <circle cx="0" cy="0" r="102" fill="none" stroke="var(--border)" stroke-width="2" stroke-dasharray="5 9" />
+                    <circle cx="0" cy="0" r="90" fill="none" stroke="var(--primary)" stroke-opacity="0.35" stroke-width="1.5" stroke-dasharray="16 6" />
+                  </g>
+                  <text id="dial-pct" x="${cx}" y="${cy - 34}" text-anchor="middle" font-size="44" font-weight="800" fill="var(--foreground)">${s.trust}%</text>
+                  <text id="dial-lbl" x="${cx}" y="${cy - 6}" text-anchor="middle" font-size="13" font-weight="700" letter-spacing="2" fill="var(--primary)">${lbl}</text>
+                  <circle id="dial-knob" cx="${kx.toFixed(1)}" cy="${ky.toFixed(1)}" r="15" fill="var(--card)" stroke="var(--primary)" stroke-width="4" />
+                  <text x="${cx - R}" y="${cy + 30}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--muted-foreground)">0% SEALED</text>
+                  <text x="${cx + R}" y="${cy + 30}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--muted-foreground)">100% OPEN</text>
+                </svg>
+              </div>
+
+              <div class="flex items-center justify-between border-t border-[var(--border)] pt-4">
+                <button type="button" id="att-b1" class="font-mono-tech text-xs uppercase px-4 py-2 border border-[var(--border)] bg-[var(--content)] cursor-pointer">← Gravity Field</button>
+                <button type="button" id="att-fin" class="font-mono-tech text-xs uppercase font-bold px-6 py-2.5 bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">Generate Portrait →</button>
+              </div>
+            </div>
+          `;
+          const dial = document.getElementById("shield-dial"), fill = document.getElementById("dial-fill"), knob = document.getElementById("dial-knob"), gear = document.getElementById("gear-ring"), pctEl = document.getElementById("dial-pct"), lblEl = document.getElementById("dial-lbl");
+          let on = false;
+          function moveDial(e) {
+            const rect = dial.getBoundingClientRect();
+            const sx = ((e.clientX - rect.left) / rect.width) * 420, sy = ((e.clientY - rect.top) / rect.height) * 245;
+            const deg = (Math.atan2(sy - cy, sx - cx) * 180) / Math.PI;
+            const prog = deg <= 0 ? (deg + 180) / 180 : deg < 90 ? 1 : 0;
+            s.trust = clamp(Math.round(prog * 100), 0, 100);
+            const r = s.trust / 100, a = Math.PI - r * Math.PI;
+            fill.setAttribute("stroke-dashoffset", (arcLen * (1 - r)).toFixed(1));
+            knob.setAttribute("cx", (cx + R * Math.cos(a)).toFixed(1));
+            knob.setAttribute("cy", (cy - R * Math.sin(a)).toFixed(1));
+            gear.setAttribute("transform", `translate(${cx}, ${cy}) rotate(${(r * 180).toFixed(1)})`);
+            pctEl.textContent = s.trust + "%";
+            lblEl.textContent = s.trust < 30 ? "DRAWBRIDGE UP" : s.trust > 72 ? "GATE WIDE OPEN" : "SELECTIVE ACCESS";
+          }
+          dial.addEventListener("pointerdown", (e) => { on = true; dial.setPointerCapture(e.pointerId); moveDial(e); });
+          dial.addEventListener("pointermove", (e) => { if (on) moveDial(e); });
+          dial.addEventListener("pointerup", () => { on = false; });
+          dial.addEventListener("pointercancel", () => { on = false; });
+          document.getElementById("att-b1").addEventListener("click", () => { s.step = 1; render(); });
+          document.getElementById("att-fin").addEventListener("click", () => { s.step = 3; render(); });
+          return;
+        }
+
+        // ACT IV: ATTACHMENT CONSTELLATION RESULT (WARM WASHI-SAND)
+        const res = computeAttachment();
+        const frInfo = {
+          jordan: { name: "Jordan (Anxious Seeker)", syn: 78, vigil: 76, avoid: 28, note: "High warmth & loyalty—naming expectations early prevents read-receipt spirals." },
+          elena: { name: "Elena (Secure Anchor)", syn: 91, vigil: 26, avoid: 24, note: "Grounded pacing dissolves defenses and creates effortless trust." },
+        };
+        const fr = s.friendKey ? frInfo[s.friendKey] : null;
+        stage.innerHTML = `
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            <div class="lg:col-span-6 relative h-[350px] border border-[var(--border)] bg-[var(--content)]/65">
+              <canvas id="att-res-canvas" class="block w-full h-full"></canvas>
+              <div class="pointer-events-none absolute top-3 left-3 font-mono-tech text-xs text-[var(--muted-foreground)]">ANXIOUS</div>
+              <div class="pointer-events-none absolute top-3 right-3 font-mono-tech text-xs text-[var(--muted-foreground)]">GUARDED</div>
+              <div class="pointer-events-none absolute bottom-3 left-3 font-mono-tech text-xs text-[var(--muted-foreground)]">SECURE</div>
+              <div class="pointer-events-none absolute bottom-3 right-3 font-mono-tech text-xs text-[var(--muted-foreground)]">LONE WOLF</div>
+            </div>
+            <div class="lg:col-span-6 space-y-5">
+              <div>
+                <div class="font-mono-tech text-xs uppercase tracking-widest text-[var(--primary)]">Attachment &amp; Conflict Portrait</div>
+                <h2 class="font-editorial text-3xl sm:text-4xl font-semibold mt-1">${res.style}</h2>
+                <p class="text-sm text-[var(--muted-foreground)] mt-1">${res.tagline}</p>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <span class="font-mono-tech text-xs px-3 py-1.5 border border-[var(--border)] bg-[var(--content)]">REFLEX: ${res.reflex.toUpperCase()}</span>
+                <span class="font-mono-tech text-xs px-3 py-1.5 border border-[var(--border)] bg-[var(--content)]">${res.speak.toUpperCase()}</span>
+              </div>
+              <p class="text-sm leading-relaxed border-l-2 border-[var(--primary)] pl-4">${res.detail}</p>
+              <div class="grid grid-cols-2 gap-4 pt-2 border-t border-[var(--border)]">
+                <div><div class="font-mono-tech text-xs text-[var(--muted-foreground)]">VIGILANCE</div><div class="text-2xl font-extrabold text-[var(--warning)]">${res.vigilance}%</div></div>
+                <div><div class="font-mono-tech text-xs text-[var(--muted-foreground)]">AUTONOMY GUARD</div><div class="text-2xl font-extrabold text-[var(--chart-2)]">${res.avoidance}%</div></div>
+              </div>
+              <div class="pt-3 border-t border-[var(--border)] space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="font-mono-tech text-xs font-bold text-[var(--primary)]">DROP A FRIEND INTO ORBIT</span>
+                  <div class="flex gap-1.5">
+                    <button type="button" data-fr="jordan" class="att-fr font-mono-tech text-xs px-3 py-1 border cursor-pointer ${s.friendKey === "jordan" ? "bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]" : "border-[var(--border)] bg-[var(--card)]"}">Jordan</button>
+                    <button type="button" data-fr="elena" class="att-fr font-mono-tech text-xs px-3 py-1 border cursor-pointer ${s.friendKey === "elena" ? "bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]" : "border-[var(--border)] bg-[var(--card)]"}">Elena</button>
+                  </div>
+                </div>
+                ${fr ? `<p class="text-xs text-[var(--muted-foreground)]"><strong class="text-[var(--foreground)]">${fr.name} · ${fr.syn}% Chemistry:</strong> ${fr.note}</p>` : `<p class="text-xs text-[var(--muted-foreground)]">Tap a friend to visualize duo harmonic resonance.</p>`}
+              </div>
+            </div>
+          </div>
+        `;
+        const c = document.getElementById("att-res-canvas");
+        let metrics = syncHiDpiCanvas(c), colors = readTheme(), t = 0;
+        addObs(new ResizeObserver(() => { metrics = syncHiDpiCanvas(c); })).observe(c);
+        addThemeListener(() => { colors = readTheme(); });
+        function drawQuad() {
+          const { ctx, w, h } = metrics; t += 0.03;
+          ctx.clearRect(0, 0, w, h);
+          ctx.strokeStyle = colors.border; ctx.lineWidth = 1.2; ctx.setLineDash([4, 4]);
+          ctx.beginPath(); ctx.moveTo(w / 2, 18); ctx.lineTo(w / 2, h - 18); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(18, h / 2); ctx.lineTo(w - 18, h / 2); ctx.stroke();
+          ctx.setLineDash([]);
+          const px = 40 + (res.avoidance / 100) * (w - 80), py = h - 40 - (res.vigilance / 100) * (h - 80);
+          if (fr) {
+            const fx = 40 + (fr.avoid / 100) * (w - 80), fy = h - 40 - (fr.vigil / 100) * (h - 80);
+            ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(fx, fy);
+            ctx.strokeStyle = colors.success; ctx.lineWidth = 2; ctx.setLineDash([5, 4]); ctx.stroke(); ctx.setLineDash([]);
+            ctx.beginPath(); ctx.arc(fx, fy, 9, 0, Math.PI * 2); ctx.fillStyle = colors.success; ctx.fill();
+            ctx.fillStyle = colors.fg; ctx.font = "700 12px monospace"; ctx.textAlign = "center"; ctx.fillText(fr.name.split(" ")[0].toUpperCase(), fx, fy - 16);
+          }
+          [1, 2].forEach((rg) => {
+            ctx.beginPath(); ctx.arc(px, py, 14 + rg * 14 + Math.sin(t + rg) * 3, 0, Math.PI * 2);
+            ctx.strokeStyle = colors.primary; ctx.globalAlpha = 0.35 / rg; ctx.lineWidth = 1.6; ctx.stroke();
+          });
+          ctx.globalAlpha = 1;
+          ctx.beginPath(); ctx.arc(px, py, 9, 0, Math.PI * 2); ctx.fillStyle = colors.primary; ctx.fill();
+          ctx.lineWidth = 2.5; ctx.strokeStyle = colors.card; ctx.stroke();
+          ctx.fillStyle = colors.fg; ctx.font = "700 12px monospace"; ctx.textAlign = "center"; ctx.fillText("YOU", px, py - 16);
+          addRaf(requestAnimationFrame(drawQuad));
+        }
+        addRaf(requestAnimationFrame(drawQuad));
+        stage.querySelectorAll(".att-fr").forEach((b) => b.addEventListener("click", () => { cleanupAll(); s.friendKey = s.friendKey === b.dataset.fr ? null : b.dataset.fr; render(); }));
+      }
+
+      // =========================================================================
+      // WORLD 02: ENNEAGRAM — WASHI-SAND DECK + COPPER-PLATE HARMONIC MANDALA
+      // =========================================================================
+      const ENNEAGRAM_CARDS = [
+        { id: "c1", prompt: "I carry a quiet fear that if I stop being useful or strong, people won't stick around.", types: [2, 8, 3], anti: [9, 5] },
+        { id: "c2", prompt: "My brain spots what is flawed or unfinished before anyone else in the room notices.", types: [1, 5, 6], anti: [7, 9] },
+        { id: "c3", prompt: "I would rather stay authentic and misunderstood than water myself down to blend in.", types: [4, 8, 5], anti: [9, 3] },
+        { id: "c4", prompt: "When life gets heavy, my instinct is to chase a fresh plan or next big adventure.", types: [7, 3, 8], anti: [5, 1] },
+      ];
+      const PODIUM_DRIVES = [
+        { id: "p_truth", label: "Being Right & Prepared", sub: "Clarity, mastery, zero sloppy mistakes", types: [1, 5, 6] },
+        { id: "p_bond", label: "Being Chosen & Needed", sub: "Warmth, belonging, irreplaceable loyalty", types: [2, 9, 6] },
+        { id: "p_free", label: "Being Capable & Free", sub: "Autonomy, momentum, nobody boxing me in", types: [7, 8, 3] },
+        { id: "p_real", label: "Being Deep & Original", sub: "Meaning, emotional truth, standing apart", types: [4, 5, 1] },
+      ];
+      const ENN_TYPES = {
+        1: { title: "The Architect of Standards", wing: "1w9", triad: "GUT", m: 3, n: 5, fear: "Being corrupt, sloppy, or irreversibly flawed", longing: "Clean integrity and things built the right way", super: "Turns tangled chaos into quiet structural order", spiral: "Turns the inner critic up to 11 when exhausted", growth: 7, stress: 4 },
+        2: { title: "The Magnetic Host", wing: "2w3", triad: "HEART", m: 2, n: 5, fear: "Being unwanted or expendable to people you love", longing: "To be chosen unconditionally without earning it", super: "Senses unspoken room needs three steps early", spiral: "Over-gives until quiet exhaustion boils over", growth: 4, stress: 8 },
+        3: { title: "The Momentum Engine", wing: "3w2", triad: "HEART", m: 4, n: 7, fear: "Being ordinary or invisible when results fade", longing: "To be valued for who you are, not only output", super: "Makes daunting mountains look oddly effortless", spiral: "Loses track of personal desire behind performance", growth: 6, stress: 9 },
+        4: { title: "The Quiet Original", wing: "4w5", triad: "HEART", m: 3, n: 7, fear: "Having no real identity or personal significance", longing: "To be deeply understood without performing", super: "Finds emotional resonance and beauty others miss", spiral: "Compares messy drafts against everyone's highlight reel", growth: 1, stress: 2 },
+        5: { title: "The Systems Observer", wing: "5w4", triad: "HEAD", m: 5, n: 8, fear: "Being overwhelmed, depleted, or helpless", longing: "Mastery that lets you engage life safely", super: "Surgical calm when everyone else panics", spiral: "Retreats into endless research instead of leaping", growth: 8, stress: 7 },
+        6: { title: "The Steadfast Sentinel", wing: "6w5", triad: "HEAD", m: 4, n: 6, fear: "Being left without support or blind-sided", longing: "Solid ground and people whose word holds", super: "Spots hidden blindspots early & protects the crew", spiral: "Rehearses worst-case futures at 2 AM", growth: 9, stress: 3 },
+        7: { title: "The Horizon Chaser", wing: "7w8", triad: "HEAD", m: 2, n: 7, fear: "Being trapped in dull pain or boxed into one lane", longing: "Fullness, wonder, and unscripted possibility", super: "Electric lateral leaps & contagious momentum", spiral: "Opens 12 new projects to outrun one heavy feeling", growth: 5, stress: 1 },
+        8: { title: "The Maverick Protector", wing: "8w7", triad: "GUT", m: 6, n: 7, fear: "Being controlled, betrayed, or made vulnerable", longing: "Trustworthy strength where you don't have to armor up", super: "Fearless candor & shields the underdog automatically", spiral: "Refuses help even while carrying three people's load", growth: 2, stress: 5 },
+        9: { title: "The Grounded Anchor", wing: "9w1", triad: "GUT", m: 2, n: 4, fear: "Fracturing peace and losing deep connection", longing: "Presence that matters without forcing a fight", super: "Disarms sharp tension just by walking into the room", spiral: "Mutes your own appetite to keep everyone else steady", growth: 3, stress: 6 },
+      };
+
+      function computeEnneagram() {
+        const s = state.enneagram;
+        const scores = { 1: 30, 2: 30, 3: 30, 4: 30, 5: 30, 6: 30, 7: 30, 8: 30, 9: 30 };
+        s.swipes.forEach((sw) => {
+          const card = ENNEAGRAM_CARDS.find((c) => c.id === sw.cardId);
+          if (!card) return;
+          const sp = sw.ms < 2200 ? 4 : 0;
+          if (sw.choice === 1) { card.types.forEach((t) => scores[t] += 18 + sp); card.anti.forEach((t) => scores[t] -= 6); }
+          else if (sw.choice === -1) { card.anti.forEach((t) => scores[t] += 14); card.types.forEach((t) => scores[t] -= 10); }
+          else card.types.forEach((t) => scores[t] += 6);
+        });
+        [22, 13, 6].forEach((w, i) => {
+          const d = PODIUM_DRIVES.find((x) => x.id === s.podium[i]);
+          if (d) d.types.forEach((t) => scores[t] += w);
+        });
+        let topType = 4, best = -999;
+        for (let t = 1; t <= 9; t++) { scores[t] = clamp(scores[t], 12, 98); if (scores[t] > best) { best = scores[t]; topType = t; } }
+        return {
+          scores, topType, info: ENN_TYPES[topType], snaps: s.swipes.filter((x) => x.ms < 2400).length,
+          triads: {
+            GUT: Math.round((scores[8] + scores[9] + scores[1]) / 3),
+            HEART: Math.round((scores[2] + scores[3] + scores[4]) / 3),
+            HEAD: Math.round((scores[5] + scores[6] + scores[7]) / 3),
+          },
+        };
+      }
+
+      function renderEnneagram() {
+        const s = state.enneagram;
+
+        if (s.deckIndex < ENNEAGRAM_CARDS.length) {
+          const card = ENNEAGRAM_CARDS[s.deckIndex], next = ENNEAGRAM_CARDS[s.deckIndex + 1], third = ENNEAGRAM_CARDS[s.deckIndex + 2];
+          stage.innerHTML = `
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+              <div class="lg:col-span-5 space-y-4">
+                <div class="font-mono-tech text-xs uppercase tracking-widest text-[var(--primary)]">Phase 01 / 02 · Gut Resonance Deck</div>
+                <h1 class="font-editorial text-3xl sm:text-4xl font-semibold leading-tight">Don't overthink—swipe your first instinct.</h1>
+                <p class="text-sm text-[var(--muted-foreground)] leading-relaxed">Reaction velocity weights your harmonic signature before generating your Copper-Plate Mandala.</p>
+                <div class="flex items-center gap-3 pt-2 font-mono-tech text-xs">
+                  <span class="px-2.5 py-1 border border-[var(--border)] bg-[var(--content)]">CARD ${s.deckIndex + 1} / ${ENNEAGRAM_CARDS.length}</span>
+                  <span class="text-[var(--muted-foreground)]">DRAG ← OR →</span>
+                </div>
+              </div>
+              <div class="lg:col-span-7 max-w-md w-full mx-auto space-y-5">
+                <div class="relative h-[270px] flex items-center justify-center">
+                  ${third ? `<div class="absolute inset-x-6 top-6 bottom-0 border border-[var(--border)] bg-[var(--content)] opacity-60 scale-[0.92] pointer-events-none"></div>` : ""}
+                  ${next ? `<div class="absolute inset-x-3 top-3 bottom-0 border border-[var(--border)] bg-[var(--content)] opacity-90 scale-[0.96] pointer-events-none"></div>` : ""}
+                  <div id="enn-card" class="deck-card relative w-full h-[250px] border-2 border-[var(--border)] bg-[var(--card)] p-6 sm:p-7 shadow-lg cursor-grab flex flex-col justify-between">
+                    <div class="flex items-center justify-between">
+                      <span class="font-mono-tech text-xs text-[var(--muted-foreground)]">SPECIMEN #0${s.deckIndex + 1}</span>
+                      <div class="flex gap-2">
+                        <span id="stamp-no" class="opacity-0 px-2.5 py-0.5 border-2 border-[var(--error)] text-[var(--error)] font-mono-tech text-xs font-extrabold uppercase">Never Me</span>
+                        <span id="stamp-yes" class="opacity-0 px-2.5 py-0.5 border-2 border-[var(--success)] text-[var(--success)] font-mono-tech text-xs font-extrabold uppercase">Very Me</span>
+                      </div>
+                    </div>
+                    <p class="font-editorial text-xl sm:text-2xl font-semibold leading-snug">"${esc(card.prompt)}"</p>
+                    <div class="flex justify-between font-mono-tech text-xs text-[var(--muted-foreground)]"><span>← RESIST</span><span>RESONATE →</span></div>
+                  </div>
+                </div>
+                <div class="grid grid-cols-3 gap-2.5">
+                  <button type="button" data-sw="-1" class="enn-btn py-3 border border-[var(--border)] bg-[var(--card)] hover:border-[var(--error)] font-mono-tech text-xs font-bold cursor-pointer">← NEVER ME</button>
+                  <button type="button" data-sw="0" class="enn-btn py-3 border border-[var(--border)] bg-[var(--content)] font-mono-tech text-xs text-[var(--muted-foreground)] cursor-pointer">SORT OF</button>
+                  <button type="button" data-sw="1" class="enn-btn py-3 bg-[var(--primary)] text-[var(--primary-foreground)] font-mono-tech text-xs font-bold cursor-pointer">VERY ME →</button>
+                </div>
+              </div>
+            </div>
+          `;
+          const el = document.getElementById("enn-card"), yes = document.getElementById("stamp-yes"), no = document.getElementById("stamp-no");
+          let sx = 0, dx = 0, down = false, lock = false;
+          function commit(ch) {
+            if (lock) return; lock = true;
+            const ms = Date.now() - s.cardStartTs;
+            el.style.transform = `translateX(${ch * 230}px) rotate(${ch * 14}deg)`; el.style.opacity = "0";
+            addTimer(setTimeout(() => { s.swipes.push({ cardId: card.id, choice: ch, ms }); s.deckIndex++; s.cardStartTs = Date.now(); render(); }, 180));
+          }
+          el.addEventListener("pointerdown", (e) => { if (lock) return; down = true; sx = e.clientX; dx = 0; el.classList.add("dragging"); el.setPointerCapture(e.pointerId); });
+          el.addEventListener("pointermove", (e) => { if (!down || lock) return; dx = e.clientX - sx; el.style.transform = `translateX(${dx}px) rotate(${clamp(dx / 14, -15, 15)}deg)`; yes.style.opacity = clamp(dx / 65, 0, 1); no.style.opacity = clamp(-dx / 65, 0, 1); });
+          el.addEventListener("pointerup", () => { if (!down) return; down = false; el.classList.remove("dragging"); if (dx > 65) commit(1); else if (dx < -65) commit(-1); else { el.style.transform = ""; yes.style.opacity = "0"; no.style.opacity = "0"; } });
+          el.addEventListener("pointercancel", () => { down = false; el.classList.remove("dragging"); el.style.transform = ""; });
+          stage.querySelectorAll(".enn-btn").forEach((b) => b.addEventListener("click", () => commit(Number(b.dataset.sw))));
+          return;
+        }
+
+        if (!s.done) {
+          const medals = ["I · CORE FUEL", "II · BACKUP", "III · OCCASIONAL"];
+          stage.innerHTML = `
+            <div class="max-w-3xl mx-auto space-y-6">
+              <div class="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border)] pb-4">
+                <div>
+                  <div class="font-mono-tech text-xs uppercase tracking-widest text-[var(--primary)]">Phase 02 / 02 · Motive Hierarchy</div>
+                  <h2 class="font-editorial text-2xl sm:text-3xl font-semibold mt-1">Place your top 3 core drivers onto the podium</h2>
+                </div>
+                <span class="font-mono-tech text-xs px-3 py-1 border border-[var(--border)] bg-[var(--content)]">${s.podium.length} / 3 PLACED</span>
+              </div>
+              <div class="grid grid-cols-3 gap-3 items-end min-h-[120px] border-b border-[var(--border)] pb-4">
+                ${[1, 0, 2].map((slot) => {
+                  const item = PODIUM_DRIVES.find((x) => x.id === s.podium[slot]);
+                  const heights = ["min-h-[116px]", "min-h-[90px]", "min-h-[68px]"];
+                  return `<div class="flex flex-col justify-end"><div class="${heights[slot]} p-3 border ${item ? "border-[var(--primary)] bg-[var(--content)]" : "border-dashed border-[var(--border)]"} flex flex-col justify-between"><span class="font-mono-tech text-xs text-[var(--primary)] font-bold">${medals[slot]}</span><span class="text-xs sm:text-sm font-bold leading-tight">${item ? esc(item.label) : "Empty"}</span></div></div>`;
+                }).join("")}
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                ${PODIUM_DRIVES.map((d) => {
+                  const idx = s.podium.indexOf(d.id), on = idx !== -1;
+                  return `<button type="button" data-pod="${d.id}" class="pod-card text-left p-4 border-2 transition-all cursor-pointer flex items-start justify-between gap-3 ${on ? "border-[var(--primary)] bg-[var(--content)]" : "border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)]"}"><div><div class="text-sm font-extrabold">${esc(d.label)}</div><div class="text-xs text-[var(--muted-foreground)] mt-1">${esc(d.sub)}</div></div><span class="font-mono-tech shrink-0 w-7 h-7 grid place-items-center text-xs font-extrabold ${on ? "bg-[var(--primary)] text-[var(--primary-foreground)]" : "border border-[var(--border)]"}">${on ? "#" + (idx + 1) : "+"}</span></button>`;
+                }).join("")}
+              </div>
+              <div class="flex justify-end pt-2">
+                <button type="button" id="enn-fin" ${s.podium.length < 3 ? "disabled" : ""} class="font-mono-tech text-xs uppercase font-bold px-6 py-3 ${s.podium.length < 3 ? "opacity-40 cursor-not-allowed bg-[var(--content)] border border-[var(--border)]" : "bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer"}">Reveal Harmonic Mandala →</button>
+              </div>
+            </div>
+          `;
+          stage.querySelectorAll(".pod-card").forEach((b) => b.addEventListener("click", () => {
+            const id = b.dataset.pod, i = s.podium.indexOf(id);
+            if (i !== -1) s.podium.splice(i, 1); else if (s.podium.length < 3) s.podium.push(id);
+            render();
+          }));
+          const fin = document.getElementById("enn-fin");
+          if (fin) fin.addEventListener("click", () => { if (s.podium.length === 3) { s.done = true; s.inspectedType = null; render(); } });
+          return;
+        }
+
+        // WARM WASHI-SAND COPPER-PLATE HARMONIC MANDALA RESULT
+        const res = computeEnneagram();
+        const activeT = s.inspectedType || res.topType;
+        const activeInfo = ENN_TYPES[activeT];
+
+        stage.innerHTML = `
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-7 items-stretch">
+            <!-- Left: Warm Parchment Fourier Harmonic Resonance Plate -->
+            <div class="lg:col-span-6 flex flex-col justify-between p-4 sm:p-5 border border-[var(--border)] bg-[var(--content)]/65">
+              <div class="flex items-center justify-between font-mono-tech text-xs pb-2">
+                <span class="text-[var(--primary)] font-bold">HARMONIC RESONANCE · (${activeInfo.m}:${activeInfo.n})</span>
+                <span class="text-[var(--muted-foreground)]">TAP NODE 1–9 TO SHIFT</span>
+              </div>
+
+              <div class="relative w-full aspect-square max-w-[440px] mx-auto">
+                <canvas id="mandala-canvas" class="block w-full h-full cursor-pointer"></canvas>
+              </div>
+
+              <!-- Sleek Spectrum Bar Strip -->
+              <div class="grid grid-cols-9 gap-1.5 pt-3 border-t border-[var(--border)]">
+                ${[1,2,3,4,5,6,7,8,9].map((t) => {
+                  const isMain = t === res.topType, isSel = t === activeT, sc = res.scores[t];
+                  return `
+                    <button type="button" data-node="${t}" class="enn-pill py-1.5 px-1 border text-center cursor-pointer transition-all ${
+                      isSel ? "border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]"
+                      : isMain ? "border-[var(--primary)] bg-[var(--card)] text-[var(--foreground)]"
+                      : "border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:border-[var(--primary)]"
+                    }">
+                      <div class="font-mono-tech text-xs font-extrabold">${t}</div>
+                      <div class="h-1 mt-1 bg-[var(--content)] overflow-hidden"><div class="h-full ${isSel ? "bg-[var(--primary-foreground)]" : "bg-[var(--primary)]"}" style="width:${sc}%"></div></div>
+                    </button>
+                  `;
+                }).join("")}
+              </div>
+            </div>
+
+            <!-- Right: 3D Pointer-Tilt Ivory Foil Specimen Dossier -->
+            <div id="foil-dossier" class="foil-card lg:col-span-6 p-6 sm:p-7 border border-[var(--border)] bg-[var(--card)] flex flex-col justify-between space-y-6 shadow-md">
+              <div class="border-b border-[var(--border)] pb-5 space-y-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <span class="font-mono-tech text-xs uppercase tracking-widest text-[var(--primary)]">
+                    ${activeT === res.topType ? `PRIMARY ARCHETYPE · WING ${activeInfo.wing}` : `INSPECTING TYPE 0${activeT} · WING ${activeInfo.wing}`}
+                  </span>
+                  <span class="font-mono-tech text-xs px-2.5 py-1 bg-[var(--content)] border border-[var(--border)]">
+                    ${res.snaps}/${ENNEAGRAM_CARDS.length} SNAPS · ${res.scores[activeT]}%
+                  </span>
+                </div>
+                <div class="flex items-baseline gap-4 pt-1">
+                  <span class="font-editorial text-6xl font-bold text-[var(--primary)] leading-none">0${activeT}</span>
+                  <h2 class="font-editorial text-3xl sm:text-4xl font-semibold leading-tight">${activeInfo.title}</h2>
+                </div>
+              </div>
+
+              <!-- Triad Intelligence Mix -->
+              <div class="grid grid-cols-3 gap-3">
+                ${["GUT", "HEART", "HEAD"].map((tr) => `
+                  <div class="p-3 bg-[var(--content)]/60 border ${activeInfo.triad === tr ? "border-[var(--primary)]" : "border-[var(--border)]"}">
+                    <div class="font-mono-tech text-xs text-[var(--muted-foreground)]">${tr} TRIAD</div>
+                    <div class="font-mono-tech text-lg font-extrabold mt-0.5">${res.triads[tr]}%</div>
+                  </div>
+                `).join("")}
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="p-4 border-l-2 border-[var(--error)] bg-[var(--content)]/45 space-y-1">
+                  <div class="font-mono-tech text-xs font-bold text-[var(--error)]">CORE FEAR</div>
+                  <p class="text-sm leading-relaxed">${activeInfo.fear}</p>
+                </div>
+                <div class="p-4 border-l-2 border-[var(--primary)] bg-[var(--content)]/45 space-y-1">
+                  <div class="font-mono-tech text-xs font-bold text-[var(--primary)]">CORE LONGING</div>
+                  <p class="text-sm leading-relaxed">${activeInfo.longing}</p>
+                </div>
+              </div>
+
+              <div class="space-y-2.5 border-t border-[var(--border)] pt-4">
+                <div>
+                  <span class="font-mono-tech text-xs font-bold text-[var(--success)]">GROUNDED SUPERPOWER: </span>
+                  <span class="text-sm font-semibold">${activeInfo.super}</span>
+                </div>
+                <div>
+                  <span class="font-mono-tech text-xs font-bold text-[var(--warning)]">STRESS SPIRAL: </span>
+                  <span class="text-sm text-[var(--muted-foreground)]">${activeInfo.spiral}</span>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap gap-2.5 pt-1">
+                <button type="button" data-node="${activeInfo.growth}" class="enn-pill font-mono-tech text-xs font-bold px-3.5 py-2 border border-[var(--success)] bg-[var(--content)] text-[var(--success)] hover:bg-[var(--success)] hover:text-white transition-colors cursor-pointer">
+                  ↑ GROWTH: TYPE 0${activeInfo.growth}
+                </button>
+                <button type="button" data-node="${activeInfo.stress}" class="enn-pill font-mono-tech text-xs font-bold px-3.5 py-2 border border-[var(--warning)] bg-[var(--content)] text-[var(--warning)] hover:bg-[var(--warning)] hover:text-white transition-colors cursor-pointer">
+                  ↓ STRESS: TYPE 0${activeInfo.stress}
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+
+        const foil = document.getElementById("foil-dossier");
+        if (foil) {
+          foil.addEventListener("pointermove", (e) => {
+            const r = foil.getBoundingClientRect();
+            const rx = ((e.clientY - r.top) / r.height - 0.5) * -4.5;
+            const ry = ((e.clientX - r.left) / r.width - 0.5) * 5.5;
+            foil.style.transform = `perspective(1000px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
+          });
+          foil.addEventListener("pointerleave", () => { foil.style.transform = ""; });
+        }
+
+        const canvas = document.getElementById("mandala-canvas");
+        let metrics = syncHiDpiCanvas(canvas), colors = readTheme(), mx = -999, my = -999;
+        addObs(new ResizeObserver(() => { metrics = syncHiDpiCanvas(canvas); })).observe(canvas);
+        addThemeListener(() => { colors = readTheme(); });
+
+        function getRingNodes(w, h) {
+          const cx = w / 2, cy = h / 2, r = Math.min(w, h) * 0.39;
+          return Array.from({ length: 9 }, (_, i) => {
+            const ang = (i * Math.PI * 2) / 9 - Math.PI / 2;
+            return { t: i + 1, x: cx + r * Math.cos(ang), y: cy + r * Math.sin(ang), ang };
+          });
+        }
+
+        canvas.addEventListener("pointermove", (e) => {
+          const r = canvas.getBoundingClientRect();
+          mx = e.clientX - r.left; my = e.clientY - r.top;
+        });
+        canvas.addEventListener("pointerleave", () => { mx = -999; my = -999; });
+        canvas.addEventListener("click", (e) => {
+          const r = canvas.getBoundingClientRect();
+          const cx = e.clientX - r.left, cy = e.clientY - r.top;
+          const hit = getRingNodes(metrics.w, metrics.h).find((n) => Math.hypot(n.x - cx, n.y - cy) < 24);
+          if (hit) { cleanupAll(); s.inspectedType = hit.t; render(); }
+        });
+
+        function drawMandala() {
+          const { ctx, w, h } = metrics;
+          const cx = w / 2, cy = h / 2, baseR = Math.min(w, h) * 0.25;
+          s.phase += 0.016;
+          const tPhase = s.phase;
+          ctx.clearRect(0, 0, w, h);
+
+          // Warm radial wash
+          const bgGlow = ctx.createRadialGradient(cx, cy, 8, cx, cy, baseR * 1.9);
+          bgGlow.addColorStop(0, "rgba(217, 119, 6, 0.14)");
+          bgGlow.addColorStop(0.65, "rgba(5, 150, 105, 0.05)");
+          bgGlow.addColorStop(1, "rgba(251, 249, 245, 0)");
+          ctx.fillStyle = bgGlow;
+          ctx.fillRect(0, 0, w, h);
+
+          // 6 Vivid Copper-Plate Fourier Interference Ribbons (crisp source-over on Washi-Sand!)
+          const palette = [colors.primary, colors.success, colors.error, colors.chart2, colors.chart5, colors.primary];
+          for (let layer = 0; layer < 6; layer++) {
+            ctx.beginPath();
+            const lPhase = tPhase * (1 + layer * 0.14) + layer * 0.85;
+            for (let sStep = 0; sStep <= 180; sStep++) {
+              const a = (sStep / 180) * Math.PI * 2;
+              const harm = Math.cos(activeInfo.m * a + lPhase) * 20 + Math.sin(activeInfo.n * a - lPhase * 0.7) * 14;
+              const r = baseR * (0.68 + layer * 0.08) + harm;
+              let px = cx + r * Math.cos(a), py = cy + r * Math.sin(a);
+              if (mx > 0) {
+                const dm = Math.hypot(px - mx, py - my) + 28;
+                if (dm < 140) { px += ((mx - px) / dm) * (1 - dm / 140) * 24; py += ((my - py) / dm) * (1 - dm / 140) * 24; }
+              }
+              if (sStep === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+            }
+            ctx.closePath();
+            ctx.strokeStyle = palette[layer];
+            ctx.globalAlpha = 0.34;
+            ctx.lineWidth = 1.6;
+            ctx.stroke();
+          }
+          ctx.globalAlpha = 1;
+
+          // Score-Weighted 9-Point Star Personality Aura
+          const nodes = getRingNodes(w, h);
+          const starPts = nodes.map((n) => {
+            const sr = Math.min(w, h) * (0.14 + (res.scores[n.t] / 100) * 0.25);
+            return { x: cx + sr * Math.cos(n.ang), y: cy + sr * Math.sin(n.ang) };
+          });
+          ctx.beginPath();
+          starPts.forEach((pt, idx) => { if (idx === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y); });
+          ctx.closePath();
+          ctx.fillStyle = "rgba(217, 119, 6, 0.12)"; ctx.fill();
+          ctx.strokeStyle = colors.primary; ctx.lineWidth = 1.8; ctx.stroke();
+
+          // Outer Ring & Inner Hexad
+          ctx.strokeStyle = colors.border; ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.arc(cx, cy, Math.min(w, h) * 0.39, 0, Math.PI * 2); ctx.stroke();
+          ctx.beginPath();
+          [9, 6, 3, 9, 1, 4, 2, 8, 5, 7, 1].forEach((n, idx) => {
+            const pt = nodes[n - 1];
+            if (idx === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
+          });
+          ctx.stroke();
+
+          // Growth & Stress Vectors
+          const srcPt = nodes[activeT - 1], gPt = nodes[activeInfo.growth - 1], stPt = nodes[activeInfo.stress - 1];
+          ctx.strokeStyle = colors.success; ctx.lineWidth = 2.4;
+          ctx.beginPath(); ctx.moveTo(srcPt.x, srcPt.y); ctx.lineTo(gPt.x, gPt.y); ctx.stroke();
+          ctx.strokeStyle = colors.error; ctx.setLineDash([4, 4]);
+          ctx.beginPath(); ctx.moveTo(srcPt.x, srcPt.y); ctx.lineTo(stPt.x, stPt.y); ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Crisp 1..9 Nodes
+          nodes.forEach((n) => {
+            const isSel = n.t === activeT, isMain = n.t === res.topType;
+            const rNode = isSel ? 17 : isMain ? 15 : 12;
+            if (isSel) {
+              ctx.beginPath(); ctx.arc(n.x, n.y, 24 + Math.sin(tPhase * 3) * 3, 0, Math.PI * 2);
+              ctx.fillStyle = "rgba(217, 119, 6, 0.20)"; ctx.fill();
+            }
+            ctx.beginPath(); ctx.arc(n.x, n.y, rNode, 0, Math.PI * 2);
+            ctx.fillStyle = isSel ? colors.primary : isMain ? colors.fg : colors.card; ctx.fill();
+            ctx.lineWidth = 2; ctx.strokeStyle = isSel || isMain ? colors.primary : colors.border; ctx.stroke();
+            ctx.fillStyle = isSel || isMain ? colors.primaryFg : colors.fg;
+            ctx.font = "700 12px monospace"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+            ctx.fillText(String(n.t), n.x, n.y);
+          });
+
+          addRaf(requestAnimationFrame(drawMandala));
+        }
+        addRaf(requestAnimationFrame(drawMandala));
+
+        stage.querySelectorAll(".enn-pill").forEach((b) => b.addEventListener("click", () => {
+          cleanupAll();
+          s.inspectedType = Number(b.dataset.node);
+          render();
+        }));
+      }
+
+      // =========================================================================
+      // WORLD 03: REAL-WORLD RPG TRIALS (WARM WASHI-SAND EDITION)
+      // =========================================================================
+      const RPG_GEAR = [
+        { id: "multitool", name: "Multitool", tag: "+Craft / +Resolve", icon: `<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>`, bonus: { craft: 12, resolve: 6 } },
+        { id: "journal", name: "Field Journal", tag: "+Insight / +Craft", icon: `<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>`, bonus: { insight: 12, craft: 6 } },
+        { id: "invite", name: "VIP Pass", tag: "+Influence / +Insight", icon: `<rect x="3" y="5" width="18" height="14" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/>`, bonus: { influence: 16, insight: 6 } },
+        { id: "espresso", name: "Espresso Flask", tag: "+Resolve / +Adapt", icon: `<path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/>`, bonus: { resolve: 12, adaptability: 8 } },
+        { id: "smoke", name: "Smoke Bomb", tag: "+Chaos / +Adapt", icon: `<circle cx="12" cy="14" r="7"/><path d="M12 7V3"/><path d="M15 4l-3 2"/>`, bonus: { chaos: 14, adaptability: 8 } },
+        { id: "coin", name: "Brass Coin", tag: "+Influence / +Chaos", icon: `<circle cx="12" cy="12" r="9"/><path d="M12 7v10"/><path d="M9 10h6"/>`, bonus: { influence: 12, chaos: 10 } },
+      ];
+
+      function computeMeasuredRpg() {
+        const s = state.rpg;
+        const memAcc = s.memory.hits / 4;
+        const memSpd = s.memory.ms > 0 ? clamp(Math.round((5500 - s.memory.ms) / 250), 0, 14) : 6;
+        const avgMs = s.reflex.times.length ? Math.round(s.reflex.times.reduce((a, b) => a + b, 0) / s.reflex.times.length) : 650;
+        const spdScore = clamp(Math.round((950 - avgMs) / 14), 10, 48);
+        const adaptAcc = s.reflex.adaptHits / 3;
+
+        const stats = {
+          resolve: 42 + s.reflex.hits * 4 + (s.lockpick.snapped ? -10 : s.lockpick.lockedPct >= 65 ? 24 : 12),
+          craft: 36 + Math.round(memAcc * 30) + memSpd,
+          insight: 38 + Math.round(memAcc * 42) + Math.round(memSpd * 0.6),
+          influence: 44 + (s.lockpick.lockedPct >= 55 && !s.lockpick.snapped ? 14 : 4),
+          adaptability: 32 + Math.round(adaptAcc * 36) + Math.round(spdScore * 0.55) - s.reflex.mistakes * 6,
+          chaos: 26 + (s.lockpick.snapped ? 54 : Math.round(s.lockpick.lockedPct * 0.52)),
+        };
+        s.pack.forEach((gid) => {
+          const g = RPG_GEAR.find((x) => x.id === gid);
+          if (g) Object.entries(g.bonus).forEach(([k, v]) => stats[k] += v);
+        });
+        Object.keys(stats).forEach((k) => { stats[k] = clamp(Math.round(stats[k]), 22, 99); });
+
+        const top = Object.entries(stats).sort((a, b) => b[1] - a[1])[0][0];
+        const cls = {
+          insight: { title: "Arcane Tactician", buff: "High pattern recall & predictive sight", debuff: "Over-analyzes simple doors", role: "Navigator" },
+          craft: { title: "Alchemist Artificer", buff: "Surgical precision under time pressure", debuff: "Never settles for 'good enough'", role: "Builder" },
+          influence: { title: "Wildfire Bard", buff: "Reads leverage & timing in any room", debuff: "Wilts in total isolation", role: "Negotiator" },
+          resolve: { title: "Oathbound Paladin", buff: "Steadiest hands as tension climbs", debuff: "Carries too much solo weight", role: "Anchor" },
+          adaptability: { title: "Shadow Rogue", buff: "Zero flinch when rules flip mid-play", debuff: "Restless in slow routines", role: "Scout" },
+          chaos: { title: "Chaos Maverick", buff: "Pushes the needle past where others blink", debuff: "Occasionally snaps the lockpick", role: "Wildcard" },
+        }[top];
+
+        return {
+          stats, cls,
+          telemetry: {
+            memory: `${s.memory.hits}/4 Sigils (${(s.memory.ms / 1000).toFixed(1)}s)`,
+            reflex: `${avgMs}ms avg · ${s.reflex.adaptHits}/3 post-flip`,
+            nerve: s.lockpick.snapped ? "Snapped at 95% (Max Risk)" : `Locked at ${s.lockpick.lockedPct}%`,
+          },
+        };
+      }
+
+      function renderRpg() {
+        cleanupAll();
+        const s = state.rpg;
+
+        if (s.step === 0) {
+          const m = s.memory;
+          const runes = ["ᛟ", "ᚦ", "ᚱ", "ᚲ", "ᚷ", "ᚹ", "ᛃ", "ᛉ", "ᛋ"];
+          stage.innerHTML = `
+            <div class="p-6 sm:p-8 border border-[var(--border)] bg-[var(--card)] shadow-sm">
+              <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                <div class="lg:col-span-5 space-y-4">
+                  <div class="font-mono-tech text-xs uppercase tracking-widest text-[var(--primary)]">Trial 01 / 04 · Runic Recall</div>
+                  <h1 class="font-editorial text-3xl sm:text-4xl font-semibold leading-tight">
+                    No fake sliders. Earn your real-world stats.
+                  </h1>
+                  <p class="text-sm text-[var(--muted-foreground)] leading-relaxed">
+                    ${m.phase === "ready" ? "4 ancient runes ignite for 1.6 seconds. Lock them into memory to measure Insight & Craft."
+                      : m.phase === "showing" ? "HOLD THE PATTERN — MEMORIZE NOW..."
+                      : m.phase === "recall" ? `Reconstruct the 4 runes (${m.picks.length}/4)`
+                      : `Locked ${m.hits}/4 runes in ${(m.ms / 1000).toFixed(1)}s.`}
+                  </p>
+                  ${m.phase === "showing" ? `<div class="h-1.5 w-full bg-[var(--content)] overflow-hidden"><div id="mem-bar" class="h-full bg-[var(--primary)]" style="width:100%"></div></div>` : ""}
+                  ${m.phase === "ready" ? `<button type="button" id="mem-go" class="font-mono-tech text-xs uppercase font-bold px-6 py-3 bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">Ignite Runes (1.6s) →</button>` : ""}
+                </div>
+                <div class="lg:col-span-7 flex justify-center">
+                  <div class="grid grid-cols-3 gap-3.5 w-full max-w-[300px]">
+                    ${Array.from({ length: 9 }, (_, i) => {
+                      const hit = m.pattern.includes(i), picked = m.picks.includes(i);
+                      const lit = (m.phase === "showing" && hit) || (m.phase === "done" && hit);
+                      const wrong = m.phase === "done" && picked && !hit;
+                      return `
+                        <button type="button" data-cell="${i}" ${m.phase !== "recall" || picked ? "disabled" : ""}
+                          class="mem-cell aspect-square border-2 font-editorial text-2xl font-bold transition-all grid place-items-center ${
+                            lit ? "bg-[var(--primary)] border-[var(--primary)] text-[var(--primary-foreground)] scale-[1.04] shadow-md"
+                            : wrong ? "bg-[var(--error)] border-[var(--error)] text-white"
+                            : picked ? "bg-[var(--foreground)] border-[var(--foreground)] text-[var(--background)]"
+                            : m.phase === "recall" ? "bg-[var(--content)] border-[var(--border)] hover:border-[var(--primary)] cursor-pointer"
+                            : "bg-[var(--content)] border-[var(--border)] opacity-60"
+                          }">${lit || m.phase === "recall" || picked ? runes[i] : "·"}</button>
+                      `;
+                    }).join("")}
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+          if (m.phase === "showing") {
+            const bar = document.getElementById("mem-bar");
+            const start = performance.now();
+            function shrink() {
+              const p = clamp(1 - (performance.now() - start) / 1600, 0, 1);
+              if (bar) bar.style.width = (p * 100) + "%";
+              if (p > 0) addRaf(requestAnimationFrame(shrink));
+            }
+            addRaf(requestAnimationFrame(shrink));
+          }
+          if (m.phase === "ready") {
+            document.getElementById("mem-go").addEventListener("click", () => {
+              m.pattern = [0,1,2,3,4,5,6,7,8].sort(() => Math.random() - 0.5).slice(0, 4);
+              m.picks = []; m.phase = "showing"; render();
+              addTimer(setTimeout(() => { m.phase = "recall"; m.startTs = Date.now(); render(); }, 1600));
+            });
+          } else if (m.phase === "recall") {
+            stage.querySelectorAll(".mem-cell").forEach((b) => b.addEventListener("click", () => {
+              const c = Number(b.dataset.cell);
+              if (!m.picks.includes(c) && m.picks.length < 4) {
+                m.picks.push(c);
+                if (m.picks.length === 4) {
+                  m.ms = Date.now() - m.startTs;
+                  m.hits = m.picks.filter((p) => m.pattern.includes(p)).length;
+                  m.phase = "done"; render();
+                  addTimer(setTimeout(() => { s.step = 1; render(); }, 900));
+                } else render();
+              }
+            }));
+          }
+          return;
+        }
+
+        if (s.step === 1) {
+          const r = s.reflex, flipped = r.round >= 3;
+          stage.innerHTML = `
+            <div class="p-6 sm:p-8 border border-[var(--border)] bg-[var(--card)] shadow-sm text-center space-y-5 relative overflow-hidden">
+              ${r.shockwave ? `<div class="shockwave pointer-events-none absolute inset-0 m-auto w-48 h-48 rounded-full border-4 border-[var(--chart-2)]"></div>` : ""}
+              <div class="space-y-2 relative z-10">
+                <div class="font-mono-tech text-xs uppercase tracking-widest text-[var(--primary)]">Trial 02 / 04 · Polarity Flip Reflex</div>
+                <h2 class="font-editorial text-2xl sm:text-3xl font-semibold">Circular Rule-Flip Arena</h2>
+                ${r.phase === "active" ? `
+                  <div class="inline-block font-mono-tech text-xs font-extrabold px-4 py-1.5 ${flipped ? "bg-[var(--chart-2)] text-white" : "bg-[var(--primary)] text-[var(--primary-foreground)]"}">
+                    ${flipped ? "⚡ POLARITY FLIPPED! STRIKE BLUE — DODGE AMBER" : `BEAT ${r.round + 1}/6 · STRIKE AMBER — DODGE BLUE`}
+                  </div>
+                ` : `<p class="text-sm text-[var(--muted-foreground)] max-w-lg mx-auto">Nodes orbit smoothly around the core. Strike the target rule fast—and adapt mid-flight when Beat 4 flips the polarity.</p>`}
+              </div>
+
+              <div id="orbit-ring" class="relative w-[290px] h-[290px] mx-auto">
+                <div class="absolute inset-[24px] rounded-full border border-dashed border-[var(--border)] pointer-events-none"></div>
+                <div class="absolute inset-0 m-auto w-14 h-14 rounded-full border-2 ${flipped ? "border-[var(--chart-2)] text-[var(--chart-2)]" : "border-[var(--primary)] text-[var(--primary)]"} bg-[var(--content)] grid place-items-center font-mono-tech text-xs font-extrabold pointer-events-none">
+                  ${r.phase === "active" ? (flipped ? "BLUE" : "GOLD") : "CORE"}
+                </div>
+                ${Array.from({ length: 6 }, (_, i) => {
+                  const isA = r.phase === "active" && i === r.amberSlot;
+                  const isB = r.phase === "active" && i === r.blueSlot;
+                  return `
+                    <button type="button" data-slot="${i}" ${r.phase !== "active" || (!isA && !isB) ? "disabled" : ""}
+                      class="ref-orb absolute w-16 h-16 -ml-8 -mt-8 rounded-full border-2 font-mono-tech text-xs font-extrabold transition-transform active:scale-90 grid place-items-center ${
+                        isA ? "bg-[var(--primary)] border-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer shadow-md"
+                        : isB ? "bg-[var(--chart-2)] border-[var(--chart-2)] text-white cursor-pointer shadow-md"
+                        : "bg-[var(--content)] border-[var(--border)] text-[var(--muted-foreground)]"
+                      }">${isA ? "GOLD" : isB ? "BLUE" : "·"}</button>
+                  `;
+                }).join("")}
+              </div>
+
+              ${r.phase === "ready" ? `<button type="button" id="ref-go" class="font-mono-tech text-xs uppercase font-bold px-6 py-3 bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer">Launch 6-Beat Arena →</button>`
+                : r.phase === "done" ? `<div class="font-mono-tech text-sm font-bold text-[var(--success)]">AVG REACTION: ${Math.round(r.times.reduce((a,b)=>a+b,0)/Math.max(1,r.times.length))}ms</div>` : ""}
+            </div>
+          `;
+
+          const orbs = Array.from(stage.querySelectorAll(".ref-orb"));
+          function spinOrbs() {
+            r.orbitAngle += (flipped ? -0.014 : 0.011);
+            orbs.forEach((orb, i) => {
+              const a = r.orbitAngle + (i * Math.PI * 2) / 6;
+              orb.style.left = (145 + 114 * Math.cos(a)).toFixed(1) + "px";
+              orb.style.top = (145 + 114 * Math.sin(a)).toFixed(1) + "px";
+            });
+            addRaf(requestAnimationFrame(spinOrbs));
+          }
+          addRaf(requestAnimationFrame(spinOrbs));
+
+          function spawn() {
+            const p = [0,1,2,3,4,5].sort(() => Math.random() - 0.5);
+            r.amberSlot = p[0]; r.blueSlot = p[1]; r.roundStart = performance.now();
+          }
+          if (r.phase === "ready") {
+            document.getElementById("ref-go").addEventListener("click", () => { r.phase = "active"; r.round = 0; r.times = []; r.hits = 0; r.adaptHits = 0; r.mistakes = 0; r.shockwave = false; spawn(); render(); });
+          } else if (r.phase === "active") {
+            orbs.forEach((b) => b.addEventListener("click", () => {
+              const slot = Number(b.dataset.slot), dt = clamp(Math.round(performance.now() - r.roundStart), 120, 2400);
+              r.times.push(dt);
+              const wantB = r.round >= 3, ok = wantB ? slot === r.blueSlot : slot === r.amberSlot;
+              if (ok) { r.hits++; if (wantB) r.adaptHits++; } else r.mistakes++;
+              r.round++;
+              r.shockwave = (r.round === 3);
+              if (r.round >= 6) { r.phase = "done"; render(); addTimer(setTimeout(() => { s.step = 2; render(); }, 850)); }
+              else { spawn(); render(); }
+            }));
+          }
+          return;
+        }
+
+        if (s.step === 2) {
+          const lp = s.lockpick;
+          const R = 104, cx = 130, cy = 130, circ = 2 * Math.PI * R;
+          stage.innerHTML = `
+            <div class="max-w-xl mx-auto p-6 sm:p-8 border border-[var(--border)] bg-[var(--card)] shadow-sm text-center space-y-5">
+              <div class="space-y-1">
+                <div class="font-mono-tech text-xs uppercase tracking-widest text-[var(--primary)]">Trial 03 / 04 · Tourbillon Tension</div>
+                <h2 class="font-editorial text-2xl sm:text-3xl font-semibold">Wind the Mainspring Lockpick</h2>
+                <p class="text-sm text-[var(--muted-foreground)]">Press &amp; HOLD to wind the gear train into the 72–92% zone. Release before 93% or it snaps.</p>
+              </div>
+
+              <div id="lp-shell" class="flex justify-center">
+                <svg viewBox="0 0 260 260" class="w-56 h-56">
+                  <circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="var(--content)" stroke-width="14" />
+                  <circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="var(--error)" stroke-opacity="0.28" stroke-width="14"
+                    stroke-dasharray="${(circ * 0.08).toFixed(1)} ${circ.toFixed(1)}" transform="rotate(${-90 + 0.92 * 360} ${cx} ${cy})" />
+                  <circle id="lp-arc" cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="${lp.snapped ? "var(--error)" : "var(--primary)"}" stroke-width="14" stroke-linecap="round"
+                    stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${(circ * (1 - lp.pct / 100)).toFixed(1)}" transform="rotate(-90 ${cx} ${cy})" />
+                  <g id="lp-cog" transform="translate(${cx}, ${cy}) rotate(${(lp.pct * 5.4).toFixed(1)})">
+                    <circle cx="0" cy="0" r="74" fill="none" stroke="var(--border)" stroke-width="2" stroke-dasharray="6 8" />
+                    <circle cx="0" cy="0" r="56" fill="none" stroke="var(--primary)" stroke-opacity="0.4" stroke-width="1.5" stroke-dasharray="14 6" />
+                  </g>
+                  <text id="lp-readout" x="${cx}" y="${cy + 6}" text-anchor="middle" font-size="30" font-weight="800" fill="${lp.snapped ? "var(--error)" : "var(--foreground)"}">
+                    ${lp.snapped ? "SNAP!" : lp.phase === "done" ? `${lp.lockedPct}%` : `${Math.round(lp.pct)}%`}
+                  </text>
+                </svg>
+              </div>
+
+              ${lp.phase === "ready" ? `<button type="button" id="lp-hold" class="touch-locked w-full max-w-xs py-4 bg-[var(--primary)] text-[var(--primary-foreground)] font-mono-tech text-xs uppercase font-extrabold cursor-pointer">HOLD TO WIND TENSION</button>` : ""}
+            </div>
+          `;
+          if (lp.phase === "ready") {
+            const btn = document.getElementById("lp-hold"), arc = document.getElementById("lp-arc"), cog = document.getElementById("lp-cog"), read = document.getElementById("lp-readout"), shell = document.getElementById("lp-shell");
+            let holding = false, lastTs = 0;
+            function tick(ts) {
+              if (!holding) return;
+              if (!lastTs) lastTs = ts;
+              lp.pct = Math.min(100, lp.pct + ((ts - lastTs) / 1000) * 44);
+              lastTs = ts;
+              if (arc) arc.setAttribute("stroke-dashoffset", (circ * (1 - lp.pct / 100)).toFixed(1));
+              if (cog) cog.setAttribute("transform", `translate(${cx}, ${cy}) rotate(${(lp.pct * 5.4).toFixed(1)})`);
+              if (read) read.textContent = Math.round(lp.pct) + "%";
+              if (shell && lp.pct > 70) shell.classList.add("tension-shake");
+              if (lp.pct >= 93) {
+                holding = false; lp.snapped = true; lp.lockedPct = 95; lp.phase = "done";
+                if (shell) shell.classList.remove("tension-shake");
+                render();
+                addTimer(setTimeout(() => { s.step = 3; render(); }, 900));
+                return;
+              }
+              addRaf(requestAnimationFrame(tick));
+            }
+            function rel() {
+              if (!holding) return;
+              holding = false;
+              if (shell) shell.classList.remove("tension-shake");
+              lp.lockedPct = Math.round(lp.pct); lp.phase = "done"; render();
+              addTimer(setTimeout(() => { s.step = 3; render(); }, 800));
+            }
+            btn.addEventListener("pointerdown", (e) => { holding = true; lastTs = 0; btn.setPointerCapture(e.pointerId); addRaf(requestAnimationFrame(tick)); });
+            btn.addEventListener("pointerup", rel);
+            btn.addEventListener("pointercancel", rel);
+          }
+          return;
+        }
+
+        if (s.step === 3) {
+          stage.innerHTML = `
+            <div class="max-w-3xl mx-auto space-y-6">
+              <div>
+                <div class="font-mono-tech text-xs uppercase tracking-widest text-[var(--primary)]">Trial 04 / 04 · Satchel Instinct</div>
+                <h2 class="font-editorial text-2xl sm:text-3xl font-semibold mt-0.5">Select 3 tools for your field kit</h2>
+              </div>
+              <div class="grid grid-cols-3 gap-3 p-3.5 border border-[var(--border)] bg-[var(--content)]/65">
+                ${[0, 1, 2].map((i) => {
+                  const item = RPG_GEAR.find((g) => g.id === s.pack[i]);
+                  return item ? `<button type="button" data-unequip="${item.id}" class="unequip-slot p-3 border-2 border-[var(--primary)] bg-[var(--card)] flex flex-col items-center gap-1.5 cursor-pointer msg-rise"><svg viewBox="0 0 24 24" class="w-6 h-6 text-[var(--primary)]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${item.icon}</svg><span class="font-mono-tech text-xs font-bold">${esc(item.name)}</span></button>`
+                    : `<div class="p-3 border border-dashed border-[var(--border)] grid place-items-center min-h-[72px] font-mono-tech text-xs text-[var(--muted-foreground)]">SLOT 0${i + 1}</div>`;
+                }).join("")}
+              </div>
+              ${s.packHint ? `<div class="font-mono-tech text-xs text-[var(--warning)] text-center">${esc(s.packHint)}</div>` : ""}
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                ${RPG_GEAR.map((g) => {
+                  const on = s.pack.includes(g.id);
+                  return `<button type="button" data-gear="${g.id}" class="gear-btn p-4 border transition-all cursor-pointer flex flex-col items-center text-center gap-2 ${on ? "border-[var(--primary)] bg-[var(--content)] opacity-50" : "border-[var(--border)] bg-[var(--card)] hover:border-[var(--primary)]"}"><svg viewBox="0 0 24 24" class="w-6 h-6 text-[var(--primary)]" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${g.icon}</svg><div class="text-xs font-extrabold">${esc(g.name)}</div><div class="font-mono-tech text-xs text-[var(--muted-foreground)]">${esc(g.tag)}</div></button>`;
+                }).join("")}
+              </div>
+              <div class="flex justify-end">
+                <button type="button" id="rpg-res" ${s.pack.length !== 3 ? "disabled" : ""} class="font-mono-tech text-xs uppercase font-bold px-6 py-3 ${s.pack.length !== 3 ? "opacity-40 cursor-not-allowed bg-[var(--content)] border border-[var(--border)]" : "bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer"}">Compile Real-World Sheet →</button>
+              </div>
+            </div>
+          `;
+          stage.querySelectorAll(".gear-btn").forEach((b) => b.addEventListener("click", () => {
+            const id = b.dataset.gear, i = s.pack.indexOf(id); s.packHint = "";
+            if (i !== -1) s.pack.splice(i, 1); else if (s.pack.length < 3) s.pack.push(id); else s.packHint = "SATCHEL FULL (3/3) — TAP A SLOT TO UNEQUIP";
+            render();
+          }));
+          stage.querySelectorAll(".unequip-slot").forEach((b) => b.addEventListener("click", () => { s.pack = s.pack.filter((x) => x !== b.dataset.unequip); s.packHint = ""; render(); }));
+          const fin = document.getElementById("rpg-res");
+          if (fin) fin.addEventListener("click", () => { if (s.pack.length === 3) { s.step = 4; render(); } });
+          return;
+        }
+
+        // RESULT: WARM IVORY & BRASS REAL-WORLD HERO DOSSIER
+        const res = computeMeasuredRpg();
+        const keys = ["resolve", "craft", "insight", "influence", "adaptability", "chaos"];
+        const labels = ["RES", "CRF", "INS", "INF", "ADP", "CHS"];
+        const cx = 135, cy = 135, rad = 82;
+        const poly = keys.map((k, i) => {
+          const a = (i * Math.PI * 2) / 6 - Math.PI / 2, d = (res.stats[k] / 100) * rad;
+          return `${(cx + d * Math.cos(a)).toFixed(1)},${(cy + d * Math.sin(a)).toFixed(1)}`;
+        }).join(" ");
+
+        stage.innerHTML = `
+          <div class="p-6 sm:p-8 border border-[var(--border)] bg-[var(--card)] shadow-sm">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+              <div class="lg:col-span-5 flex justify-center">
+                <svg viewBox="0 0 270 270" class="w-full max-w-[300px] border border-[var(--border)] bg-[var(--content)]/60">
+                  ${[0.35, 0.68, 1].map((sc) => {
+                    const ring = keys.map((_, i) => { const a = (i * Math.PI * 2) / 6 - Math.PI / 2; return `${(cx + rad * sc * Math.cos(a)).toFixed(1)},${(cy + rad * sc * Math.sin(a)).toFixed(1)}`; }).join(" ");
+                    return `<polygon points="${ring}" fill="none" stroke="var(--border)" stroke-width="1" />`;
+                  }).join("")}
+                  <polygon points="${poly}" fill="var(--primary)" fill-opacity="0.22" stroke="var(--primary)" stroke-width="2.5" />
+                  ${labels.map((lb, i) => { const a = (i * Math.PI * 2) / 6 - Math.PI / 2; return `<text x="${(cx + (rad + 25) * Math.cos(a)).toFixed(1)}" y="${(cy + (rad + 20) * Math.sin(a) + 4).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--foreground)">${lb}</text>`; }).join("")}
+                </svg>
+              </div>
+              <div class="lg:col-span-7 space-y-5">
+                <div class="border-b border-[var(--border)] pb-4 flex flex-wrap items-end justify-between gap-3">
+                  <div>
+                    <div class="font-mono-tech text-xs uppercase tracking-widest text-[var(--primary)]">Measured Real-World Class</div>
+                    <h2 class="font-editorial text-3xl sm:text-4xl font-semibold mt-1">${res.cls.title}</h2>
+                  </div>
+                  <span class="font-mono-tech text-xs font-bold px-3 py-1.5 bg-[var(--primary)] text-[var(--primary-foreground)]">ROLE: ${res.cls.role.toUpperCase()}</span>
+                </div>
+                <div class="grid grid-cols-3 gap-2.5">
+                  <div class="p-3 border border-[var(--border)] bg-[var(--content)]/60"><div class="font-mono-tech text-xs text-[var(--muted-foreground)]">MEMORY</div><div class="text-xs font-extrabold mt-0.5">${res.telemetry.memory}</div></div>
+                  <div class="p-3 border border-[var(--border)] bg-[var(--content)]/60"><div class="font-mono-tech text-xs text-[var(--muted-foreground)]">REFLEX</div><div class="text-xs font-extrabold mt-0.5">${res.telemetry.reflex}</div></div>
+                  <div class="p-3 border border-[var(--border)] bg-[var(--content)]/60"><div class="font-mono-tech text-xs text-[var(--muted-foreground)]">NERVE</div><div class="text-xs font-extrabold mt-0.5">${res.telemetry.nerve}</div></div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div class="p-3.5 border-l-2 border-[var(--success)] bg-[var(--content)]/50"><div class="font-mono-tech text-xs font-bold text-[var(--success)]">BUFF</div><div class="text-sm font-semibold mt-0.5">${res.cls.buff}</div></div>
+                  <div class="p-3.5 border-l-2 border-[var(--error)] bg-[var(--content)]/50"><div class="font-mono-tech text-xs font-bold text-[var(--error)]">DEBUFF</div><div class="text-sm font-semibold mt-0.5">${res.cls.debuff}</div></div>
+                </div>
+                <div class="grid grid-cols-3 sm:grid-cols-6 gap-2">
+                  ${keys.map((k, idx) => `<div class="p-2 border border-[var(--border)] bg-[var(--content)]/45 text-center"><div class="font-mono-tech text-xs text-[var(--muted-foreground)]">${labels[idx]}</div><div class="font-mono-tech text-base font-extrabold text-[var(--primary)]">${res.stats[k]}</div></div>`).join("")}
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      // =========================================================================
+      // WORLD 04: APOCALYPSE — CARTOGRAPHIC TOPOGRAPHIC SONAR + REIGNS DECK
+      // =========================================================================
+      function renderReconHud(impactKeys) {
+        const h = state.apocalypse.hud, d = state.apocalypse.lastDeltas || {};
+        const gauges = [
+          { key: "supplies", label: "SUPPLIES", val: h.supplies, color: "var(--success)" },
+          { key: "morale", label: "MORALE", val: h.morale, color: "var(--chart-2)" },
+          { key: "trust", label: "TRUST", val: h.trust, color: "var(--primary)" },
+          { key: "risk", label: "RISK", val: h.risk, color: "var(--error)" },
+        ];
+        const circ = 2 * Math.PI * 18;
+        return `
+          <div class="grid grid-cols-4 gap-3 py-3 border-y border-[var(--border)] bg-[var(--card)]/85">
+            ${gauges.map((g) => {
+              const delta = d[g.key], off = circ * (1 - g.val / 100);
+              const hit = impactKeys && impactKeys.includes(g.key);
+              return `
+                <div class="relative flex flex-col items-center gap-1">
+                  ${delta ? `<span class="delta-float font-mono-tech absolute -top-2 right-1 text-xs font-extrabold ${delta > 0 ? "text-[var(--success)]" : "text-[var(--error)]"}">${delta > 0 ? "+" + delta : delta}</span>` : ""}
+                  <svg viewBox="0 0 46 46" class="w-11 h-11">
+                    <circle cx="23" cy="23" r="18" fill="none" stroke="var(--content)" stroke-width="5" />
+                    <circle cx="23" cy="23" r="18" fill="none" stroke="${g.color}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${circ.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}" transform="rotate(-90 23 23)" />
+                    <text x="23" y="27" text-anchor="middle" font-size="12" font-weight="800" fill="var(--foreground)">${g.val}</text>
+                  </svg>
+                  <span class="font-mono-tech text-xs text-[var(--muted-foreground)]">${g.label}</span>
+                  <span data-dot="${g.key}" class="w-2 h-2 rounded-full transition-opacity ${hit ? "opacity-100" : "opacity-0"}" style="background:${g.color};"></span>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        `;
+      }
+
+      function applyApoDelta(d) {
+        const s = state.apocalypse;
+        s.lastDeltas = d;
+        Object.keys(s.hud).forEach((k) => { s.hud[k] = clamp(s.hud[k] + (d[k] || 0), 5, 100); });
+      }
+
+      function mountTopoBackground(canvas) {
+        let metrics = syncHiDpiCanvas(canvas), colors = readTheme(), sweep = 0;
+        addObs(new ResizeObserver(() => { metrics = syncHiDpiCanvas(canvas); })).observe(canvas);
+        addThemeListener(() => { colors = readTheme(); });
+        function draw() {
+          const { ctx, w, h } = metrics; sweep += 0.015;
+          ctx.clearRect(0, 0, w, h);
+          const highRisk = state.apocalypse.hud.risk >= 50;
+          ctx.strokeStyle = highRisk ? colors.error : colors.border;
+          ctx.globalAlpha = highRisk ? 0.25 : 0.75;
+          ctx.lineWidth = 1.2;
+          for (let lv = 0; lv < 7; lv++) {
+            ctx.beginPath();
+            const baseR = 42 + lv * 42;
+            for (let a = 0; a <= Math.PI * 2 + 0.1; a += 0.14) {
+              const wobble = Math.sin(a * 3 + lv + sweep * 0.4) * 14 + Math.cos(a * 2 - lv) * 10;
+              const px = w / 2 + (baseR + wobble) * Math.cos(a), py = h / 2 + (baseR * 0.72 + wobble * 0.7) * Math.sin(a);
+              if (a === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+            }
+            ctx.stroke();
+          }
+          ctx.strokeStyle = highRisk ? colors.error : colors.primary;
+          ctx.globalAlpha = 0.28;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.moveTo(w / 2, h / 2);
+          ctx.lineTo(w / 2 + Math.cos(sweep) * w, h / 2 + Math.sin(sweep) * h);
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+          addRaf(requestAnimationFrame(draw));
+        }
+        addRaf(requestAnimationFrame(draw));
+      }
+
+      function renderTiltCard(cfg) {
+        const s = state.apocalypse;
+        stage.innerHTML = `
+          <div class="relative min-h-[450px] border border-[var(--border)] bg-[var(--content)]/55 p-4 sm:p-7 overflow-hidden">
+            <canvas id="topo-bg" class="pointer-events-none absolute inset-0 w-full h-full"></canvas>
+            <div class="relative z-10 max-w-md mx-auto space-y-4">
+              ${renderReconHud([])}
+              <div id="apo-card" class="deck-card border-2 border-[var(--border)] bg-[var(--card)] p-6 shadow-lg cursor-grab space-y-4">
+                <div class="flex items-center justify-between font-mono-tech text-xs">
+                  <span class="text-[var(--primary)] font-bold">${cfg.day}</span>
+                  <span class="text-[var(--muted-foreground)]">TILT ← OR →</span>
+                </div>
+                <div id="tilt-banner" class="min-h-[28px] px-3 py-1 bg-[var(--content)] font-mono-tech text-xs text-center flex items-center justify-center text-[var(--muted-foreground)]">
+                  Drag left/right to reveal impacted gauges
+                </div>
+                <p class="font-editorial text-xl font-semibold leading-snug text-center">${esc(cfg.prompt)}</p>
+                <div class="grid grid-cols-2 gap-2.5 pt-2">
+                  <button type="button" data-dir="left" class="apo-choice py-3 px-3 border border-[var(--border)] bg-[var(--content)] hover:border-[var(--primary)] font-mono-tech text-xs font-bold cursor-pointer">← ${esc(cfg.left.short)}</button>
+                  <button type="button" data-dir="right" class="apo-choice py-3 px-3 bg-[var(--primary)] text-[var(--primary-foreground)] font-mono-tech text-xs font-bold cursor-pointer">${esc(cfg.right.short)} →</button>
+                </div>
+              </div>
+              <div class="flex items-center justify-center gap-2 font-mono-tech text-xs text-[var(--muted-foreground)]">
+                ${["H1", "D3", "2AM", "D14"].map((lbl, idx) => `<span class="px-2 py-0.5 border ${idx < s.step ? "border-[var(--success)] text-[var(--success)] bg-[var(--card)]" : idx === s.step ? "border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]" : "border-[var(--border)] bg-[var(--card)]"}">${lbl}</span>`).join("<span>—</span>")}
+              </div>
+            </div>
+          </div>
+        `;
+        mountTopoBackground(document.getElementById("topo-bg"));
+        const cardEl = document.getElementById("apo-card"), banner = document.getElementById("tilt-banner");
+        let sx = 0, dx = 0, down = false, lock = false;
+        function setDots(keys) {
+          ["supplies", "morale", "trust", "risk"].forEach((k) => {
+            const dot = stage.querySelector(`[data-dot="${k}"]`);
+            if (dot) dot.style.opacity = keys.includes(k) ? "1" : "0";
+          });
+        }
+        function choose(dir) {
+          if (lock) return; lock = true;
+          const opt = dir === "left" ? cfg.left : cfg.right, sign = dir === "left" ? -1 : 1;
+          cardEl.style.transform = `translateX(${sign * 220}px) rotate(${sign * 13}deg)`; cardEl.style.opacity = "0";
+          addTimer(setTimeout(() => {
+            s.choices[cfg.key] = opt.id; applyApoDelta(opt.d);
+            if (cfg.nextStep === 2) { s.panicSeconds = 10.0; s.panicPaused = false; }
+            s.step = cfg.nextStep; render();
+          }, 180));
+        }
+        cardEl.addEventListener("pointerdown", (e) => { if (lock || e.target.closest("button")) return; down = true; sx = e.clientX; dx = 0; cardEl.classList.add("dragging"); cardEl.setPointerCapture(e.pointerId); });
+        cardEl.addEventListener("pointermove", (e) => {
+          if (!down || lock) return; dx = e.clientX - sx;
+          cardEl.style.transform = `translateX(${dx}px) rotate(${clamp(dx / 15, -14, 14)}deg)`;
+          if (dx < -28) { banner.textContent = "← " + cfg.left.preview; banner.style.color = "var(--primary)"; setDots(Object.keys(cfg.left.d)); }
+          else if (dx > 28) { banner.textContent = cfg.right.preview + " →"; banner.style.color = "var(--primary)"; setDots(Object.keys(cfg.right.d)); }
+          else { banner.textContent = "Drag left/right to reveal impacted gauges"; banner.style.color = "var(--muted-foreground)"; setDots([]); }
+        });
+        cardEl.addEventListener("pointerup", () => { if (!down) return; down = false; cardEl.classList.remove("dragging"); if (dx < -65) choose("left"); else if (dx > 65) choose("right"); else { cardEl.style.transform = ""; setDots([]); } });
+        cardEl.addEventListener("pointercancel", () => { down = false; cardEl.classList.remove("dragging"); cardEl.style.transform = ""; setDots([]); });
+        stage.querySelectorAll(".apo-choice").forEach((b) => b.addEventListener("click", () => choose(b.dataset.dir)));
+      }
+
+      function renderApocalypse() {
+        cleanupAll();
+        const s = state.apocalypse;
+        if (s.step === 0) {
+          renderTiltCard({
+            key: "b0", day: "HOUR 01 · BLACKOUT",
+            prompt: "Every traffic signal dies and towers drop to SOS. First instinct?",
+            left: { id: "neighbors", short: "Rally Neighbors", preview: "Pool gear & build Trust", d: { trust: 22, morale: 14, supplies: 6 } },
+            right: { id: "hardware", short: "Raid Hardware", preview: "High Supplies, higher Risk", d: { supplies: 24, risk: 12, morale: 4 } },
+            nextStep: 1,
+          });
+          return;
+        }
+        if (s.step === 1) {
+          const note = s.choices.b0 === "neighbors" ? "Your street warned you the east bridge is barricaded. " : "Your trunk is heavy with gear while sirens echo behind you. ";
+          renderTiltCard({
+            key: "b1", day: "DAY 03 · DUSK",
+            prompt: note + "Where do you anchor tonight?",
+            left: { id: "fortify", short: "Fortify Floor", preview: "Drop Risk & hold Supplies", d: { supplies: 12, risk: -10, morale: 8 } },
+            right: { id: "rooftop", short: "Scout Rooftop", preview: "Boost Morale & Trust", d: { risk: 8, morale: 12, trust: 6 } },
+            nextStep: 2,
+          });
+          return;
+        }
+        if (s.step === 2) {
+          const ringC = 2 * Math.PI * 36, off = ringC * (1 - s.panicSeconds / 10);
+          stage.innerHTML = `
+            <div class="p-6 sm:p-8 border border-[var(--border)] bg-[var(--content)]/60">
+              <div class="max-w-md mx-auto space-y-5">
+                ${renderReconHud([])}
+                <div class="border-2 border-[var(--error)] bg-[var(--card)] p-6 shadow-lg space-y-4 text-center">
+                  <div class="flex items-center justify-between font-mono-tech text-xs">
+                    <span class="px-2 py-0.5 bg-[var(--error)] text-white font-bold">02:00 AM · PANIC SONAR</span>
+                    <button type="button" id="p-pause" class="px-2.5 py-1 border border-[var(--border)] bg-[var(--content)] font-bold cursor-pointer">${s.panicPaused ? "RESUME" : "PAUSE"}</button>
+                  </div>
+                  <div class="flex justify-center">
+                    <svg viewBox="0 0 92 92" class="w-24 h-24">
+                      <circle cx="46" cy="46" r="36" fill="none" stroke="var(--content)" stroke-width="7" />
+                      <circle id="panic-ring" cx="46" cy="46" r="36" fill="none" stroke="var(--error)" stroke-width="7" stroke-linecap="round" stroke-dasharray="${ringC.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}" transform="rotate(-90 46 46)" />
+                      <text id="panic-num" x="46" y="51" text-anchor="middle" font-size="16" font-weight="800" fill="var(--error)">${s.panicSeconds.toFixed(1)}s</text>
+                    </svg>
+                  </div>
+                  <h2 class="font-editorial text-xl font-semibold">Heavy boots stop outside your door. A flashlight sweeps under the gap.</h2>
+                  <div class="grid grid-cols-2 gap-2.5">
+                    <button type="button" data-p="crowbar" class="p-btn py-3 px-3 bg-[var(--error)] text-white font-mono-tech text-xs font-bold cursor-pointer">CRACK + CROWBAR</button>
+                    <button type="button" data-p="slip" class="p-btn py-3 px-3 border border-[var(--border)] bg-[var(--content)] font-mono-tech text-xs font-bold cursor-pointer">FIRE ESCAPE</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+          const ring = document.getElementById("panic-ring"), num = document.getElementById("panic-num");
+          document.getElementById("p-pause").addEventListener("click", () => { s.panicPaused = !s.panicPaused; render(); });
+          if (!s.panicPaused) {
+            addTimer(setInterval(() => {
+              s.panicSeconds = Math.max(0, s.panicSeconds - 0.1);
+              if (num) num.textContent = s.panicSeconds.toFixed(1) + "s";
+              if (ring) ring.setAttribute("stroke-dashoffset", (ringC * (1 - s.panicSeconds / 10)).toFixed(1));
+              if (s.panicSeconds <= 0) { cleanupAll(); s.choices.b2 = "froze"; s.panicFroze = true; applyApoDelta({ morale: -14, risk: 18 }); s.step = 3; render(); }
+            }, 100));
+          }
+          stage.querySelectorAll(".p-btn").forEach((b) => b.addEventListener("click", () => {
+            cleanupAll(); const id = b.dataset.p; s.choices.b2 = id;
+            applyApoDelta(id === "crowbar" ? { risk: 10, morale: 10 } : { risk: -12, trust: -6 });
+            s.step = 3; render();
+          }));
+          return;
+        }
+        if (s.step === 3) {
+          const pre = s.panicFroze ? "You froze 10 seconds before bolting the latch. " : "Your 2 AM call kept you intact. ";
+          renderTiltCard({
+            key: "b3", day: "DAY 14 · ENDGAME",
+            prompt: pre + "Another crew arrives with solar panels—and zero food.",
+            left: { id: "alliance", short: "Merge Camps", preview: "Big Trust & Morale boost", d: { trust: 20, morale: 14, supplies: 6 } },
+            right: { id: "fortress", short: "Locked Trade", preview: "Keep Supplies, drop Risk", d: { supplies: 18, risk: -8 } },
+            nextStep: 4,
+          });
+          return;
+        }
+
+        const h = s.hud, days = Math.max(14, Math.round(h.supplies * 2.4 + h.morale * 1.9 + h.trust * 1.6 - h.risk * 1.3));
+        const role = h.trust >= 70 ? "Coalition Architect" : h.supplies >= 75 ? "Bunker Quartermaster" : h.risk >= 55 ? "Chaotic Wildcard" : "Midnight Roof-Runner";
+        const friends = {
+          maya: { name: "Maya (Chaos Medic)", duo: days + 84, note: "Keeps everyone breathing through sheer luck while you stop her from adopting stray raccoons." },
+          sam: { name: "Sam (Bunker Architect)", duo: days + 118, note: "Zero wasted water, 400 cans of beans, slightly terrifying spreadsheets — unstoppable duo." },
+        };
+        const fr = friends[s.friendKey];
+        const survStats = [
+          { lbl: "SUPPLY", val: h.supplies },
+          { lbl: "NERVE", val: clamp(100 - h.risk + 18, 22, 98) },
+          { lbl: "MORALE", val: h.morale },
+          { lbl: "ALLY", val: h.trust },
+          { lbl: "CHAOS", val: clamp(h.risk + 24, 18, 96) },
+        ];
+        const scx = 135, scy = 135, srad = 80;
+        const spoly = survStats.map((st, i) => {
+          const a = (i * Math.PI * 2) / 5 - Math.PI / 2, d = (st.val / 100) * srad;
+          return `${(scx + d * Math.cos(a)).toFixed(1)},${(scy + d * Math.sin(a)).toFixed(1)}`;
+        }).join(" ");
+
+        stage.innerHTML = `
+          <div class="p-6 sm:p-8 border border-[var(--border)] bg-[var(--card)] shadow-sm space-y-6">
+            ${renderReconHud([])}
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+              <div class="lg:col-span-5 flex justify-center">
+                <svg viewBox="0 0 270 270" class="w-full max-w-[290px] border border-[var(--border)] bg-[var(--content)]/60">
+                  ${[0.35, 0.68, 1].map((sc) => {
+                    const ring = survStats.map((_, i) => { const a = (i * Math.PI * 2) / 5 - Math.PI / 2; return `${(scx + srad * sc * Math.cos(a)).toFixed(1)},${(scy + srad * sc * Math.sin(a)).toFixed(1)}`; }).join(" ");
+                    return `<polygon points="${ring}" fill="none" stroke="var(--border)" stroke-width="1" />`;
+                  }).join("")}
+                  <polygon points="${spoly}" fill="var(--primary)" fill-opacity="0.24" stroke="var(--primary)" stroke-width="2.5" />
+                  ${survStats.map((st, i) => {
+                    const a = (i * Math.PI * 2) / 5 - Math.PI / 2;
+                    return `<text x="${(scx + (srad + 25) * Math.cos(a)).toFixed(1)}" y="${(scy + (srad + 20) * Math.sin(a) + 4).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--foreground)">${st.lbl}</text>`;
+                  }).join("")}
+                </svg>
+              </div>
+              <div class="lg:col-span-7 space-y-5">
+                <div class="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--border)] pb-4">
+                  <div>
+                    <div class="font-mono-tech text-xs uppercase tracking-widest text-[var(--primary)]">Survival Recon Dossier</div>
+                    <h2 class="font-editorial text-3xl sm:text-4xl font-semibold mt-1">${role}</h2>
+                  </div>
+                  <div class="px-5 py-2.5 bg-[var(--primary)] text-[var(--primary-foreground)] text-center">
+                    <div class="font-mono-tech text-xs opacity-90">SURVIVAL HORIZON</div>
+                    <div id="days-counter" class="font-editorial text-3xl font-bold">0 Days</div>
+                  </div>
+                </div>
+                <div class="p-5 border border-[var(--border)] bg-[var(--content)]/50 space-y-3">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <span class="font-mono-tech text-xs font-bold text-[var(--primary)]">DUO SURVIVAL SIMULATOR</span>
+                    <div class="flex gap-1.5">
+                      <button type="button" data-fr="maya" class="fr-btn font-mono-tech text-xs px-3 py-1 border cursor-pointer ${s.friendKey === "maya" ? "bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]" : "border-[var(--border)] bg-[var(--card)]"}">Maya</button>
+                      <button type="button" data-fr="sam" class="fr-btn font-mono-tech text-xs px-3 py-1 border cursor-pointer ${s.friendKey === "sam" ? "bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]" : "border-[var(--border)] bg-[var(--card)]"}">Sam</button>
+                    </div>
+                  </div>
+                  <div class="flex justify-between items-baseline">
+                    <span class="text-base font-bold">You + ${fr.name}</span>
+                    <span class="font-mono-tech text-base font-extrabold text-[var(--success)]">${fr.duo} DAYS TOGETHER</span>
+                  </div>
+                  <p class="text-xs text-[var(--muted-foreground)]">${fr.note}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+        const daysEl = document.getElementById("days-counter");
+        const cStart = performance.now();
+        function countDays() {
+          const p = clamp((performance.now() - cStart) / 650, 0, 1);
+          const eased = 1 - Math.pow(1 - p, 3);
+          if (daysEl) daysEl.textContent = Math.round(eased * days) + " Days";
+          if (p < 1) addRaf(requestAnimationFrame(countDays));
+        }
+        addRaf(requestAnimationFrame(countDays));
+        stage.querySelectorAll(".fr-btn").forEach((b) => b.addEventListener("click", () => { s.friendKey = b.dataset.fr; render(); }));
+      }
+
+      function render() {
+        updateNav();
+        if (activeTab === "attachment") renderAttachment();
+        else if (activeTab === "enneagram") renderEnneagram();
+        else if (activeTab === "rpg") renderRpg();
+        else renderApocalypse();
+      }
+
+      render();
+    })();
+  </script>
+</body>
+</html>
