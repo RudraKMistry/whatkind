@@ -425,7 +425,21 @@ function assertRichNarrative(res, label) {
   }
   const q1 = iqSeedQuestions.find((q) => q.id === "q_iq_1");
   const q1Correct = q1.options.find((o) => o.id === q1.correctOptionId);
-  assert(q1Correct.label.includes("4/4") && !q1.puzzleClue.includes("4/4"), "q_iq_1 must progress to 4/4 without repeating the answer in puzzleClue");
+  assert(
+    q1Correct.label.includes("Full Solid Circle") &&
+      !q1.puzzleClue.includes("Full Solid Circle") &&
+      !q1.puzzleClue.includes("3/4") &&
+      !q1Correct.label.includes("4/4"),
+    "q_iq_1 must progress to Full Solid Circle without leaking fraction labels"
+  );
+  const q11 = iqSeedQuestions.find((q) => q.id === "q_iq_11");
+  assert(!q11.puzzleClue.includes("(+11)"), "q_iq_11 puzzleClue must not leak (+11)");
+  const q12 = iqSeedQuestions.find((q) => q.id === "q_iq_12");
+  assert(!q12.puzzleClue.includes("(+2)"), "q_iq_12 puzzleClue must not leak (+2)");
+  const q28 = iqSeedQuestions.find((q) => q.id === "q_iq_28");
+  assert(!q28.description.includes("16"), "q_iq_28 description must not leak the answer 16");
+  const q32 = iqSeedQuestions.find((q) => q.id === "q_iq_32");
+  assert(!q32.puzzleClue.includes("(+7)"), "q_iq_32 puzzleClue must not leak (+7)");
   const q36 = iqSeedQuestions.find((q) => q.id === "q_iq_36");
   const q36Correct = q36.options.find((o) => o.id === q36.correctOptionId);
   assert(!q36.puzzleClue.includes(q36Correct.label), "q_iq_36 puzzleClue must not contain the exact correct option label verbatim");

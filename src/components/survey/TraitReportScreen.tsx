@@ -18,6 +18,7 @@ import {
   Check,
   Brain,
   TrendingUp,
+  ArrowRight,
 } from "lucide-react";
 
 interface TraitReportScreenProps {
@@ -287,6 +288,40 @@ export function TraitReportScreen({
             </div>
           </div>
         </div>
+
+      {/* Compact Creator & Craft Credit Box */}
+      <div className="rounded-tactile border border-border bg-canvas-subtle/80 px-4 py-3.5 sm:px-5 shadow-warm-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div
+            aria-hidden="true"
+            className="h-9 w-9 rounded-full bg-charcoal-900 border border-primary/60 flex items-center justify-center font-mono text-[11px] font-extrabold text-canvas tracking-wider shrink-0 shadow-warm-sm"
+          >
+            RKM
+          </div>
+          <div className="space-y-0.5">
+            <p className="text-xs font-semibold text-charcoal-900">
+              Created by <span className="font-bold">Rudra K Mistry</span>{" "}
+              <span className="text-charcoal-500 font-normal">
+                · Creator, Student &amp; Vibe Coder
+              </span>
+            </p>
+            <p className="text-[11px] text-charcoal-600">
+              Pair-coded with <span className="font-semibold text-charcoal-800">Antigravity</span>{" "}
+              (AI Coding Partner)
+            </p>
+          </div>
+        </div>
+
+        {!sharedView && (
+          <Link
+            href="/creator"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border bg-surface hover:bg-canvas hover:border-primary/45 text-[11px] font-mono font-bold text-charcoal-800 transition-colors shrink-0"
+          >
+            <span>Creator Dossier</span>
+            <ArrowRight className="h-3 w-3 text-primary" />
+          </Link>
+        )}
+      </div>
 
       {/* Action Footer Bar */}
       {sharedView ? (

@@ -202,7 +202,16 @@ body {
   .wk-bento-radar-group,
   .wk-bento-moral-pin,
   .wk-bento-pin-badge,
-  .wk-bento-bar-fill {
+  .wk-bento-bar-fill,
+  .wk-creator-enter,
+  .wk-creator-tilt-stage,
+  .wk-creator-sheen,
+  .wk-creator-seal-outer,
+  .wk-creator-seal-inner,
+  .wk-creator-shockwave,
+  .wk-creator-curve-draw,
+  .wk-creator-lift,
+  .wk-creator-chip {
     --fold-p: 1 !important;
     --deal-p: 1 !important;
     --vec-p: 1 !important;
@@ -214,5 +223,140 @@ body {
     stroke-dashoffset: 0 !important;
     opacity: 1 !important;
     transition: none !important;
+    animation: none !important;
   }
+}
+
+/* ============================================================================
+   Creator Dossier Interactive Motion & Tactile Studio Craft (GPU-Only)
+   ============================================================================ */
+@keyframes wkCreatorReveal {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes wkCreatorShock {
+  0% {
+    opacity: 0.75;
+    transform: scale(0.72);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.42);
+  }
+}
+
+@keyframes wkCreatorCurveDraw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.wk-creator-enter {
+  animation: wkCreatorReveal 500ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.wk-creator-delay-1 {
+  animation-delay: 80ms;
+}
+
+.wk-creator-delay-2 {
+  animation-delay: 150ms;
+}
+
+.wk-creator-delay-3 {
+  animation-delay: 220ms;
+}
+
+.wk-creator-tilt-stage {
+  transform: perspective(1200px)
+    rotateX(var(--tilt-rx, 0deg))
+    rotateY(var(--tilt-ry, 0deg));
+  will-change: transform;
+}
+
+.wk-creator-sheen {
+  background: radial-gradient(
+    420px circle at var(--sheen-x, 50%) var(--sheen-y, 50%),
+    rgba(217, 119, 6, 0.085),
+    transparent 65%
+  );
+  transition: opacity 250ms ease;
+}
+
+.wk-creator-seal-outer {
+  transform-origin: 78px 78px;
+  transition: transform 780ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.group:hover .wk-creator-seal-outer {
+  transform: rotate(35deg);
+}
+
+.wk-creator-seal-outer--active {
+  transform: rotate(180deg);
+}
+
+.group:hover .wk-creator-seal-outer--active {
+  transform: rotate(215deg);
+}
+
+.wk-creator-seal-inner {
+  transform-origin: 78px 78px;
+  transition: transform 840ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.group:hover .wk-creator-seal-inner {
+  transform: rotate(-45deg);
+}
+
+.wk-creator-seal-inner--active {
+  transform: rotate(-180deg);
+}
+
+.group:hover .wk-creator-seal-inner--active {
+  transform: rotate(-225deg);
+}
+
+.wk-creator-shockwave {
+  animation: wkCreatorShock 620ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.wk-creator-curve-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: wkCreatorCurveDraw 900ms cubic-bezier(0.22, 1, 0.36, 1) 180ms forwards;
+  will-change: stroke-dashoffset;
+}
+
+.wk-creator-lift {
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 240ms ease;
+}
+
+.wk-creator-lift:hover {
+  transform: translate3d(0, -2px, 0);
+}
+
+.wk-creator-chip {
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms ease;
+}
+
+.wk-creator-chip:hover {
+  transform: translate3d(0, -2px, 0);
+  border-color: rgba(217, 119, 6, 0.45);
 }

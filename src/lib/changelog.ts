@@ -1,4 +1,4 @@
-export const CURRENT_APP_VERSION = "1.0";
+export const CURRENT_APP_VERSION = "1.1";
 
 export interface UpdateLogRelease {
   version: string;
@@ -8,6 +8,17 @@ export interface UpdateLogRelease {
 }
 
 export const UPDATE_LOG_RELEASES: readonly UpdateLogRelease[] = [
+  {
+    version: "1.1",
+    date: "Dec 2026",
+    title: "Creator Dossier & IQ Puzzle Fixes",
+    items: [
+      "Added a new post-login Creator page with an interactive monogram seal and bell-curve chart.",
+      "Added a compact creator and build credit card at the end of every quiz result.",
+      "Cleaned up Pattern & Logic IQ questions so titles and clues no longer give away the answers.",
+      "Improved mobile touch scrolling and layout spacing across the Creator page.",
+    ],
+  },
   {
     version: "1.0",
     date: "Dec 2026",

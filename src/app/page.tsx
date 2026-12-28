@@ -11,7 +11,8 @@ import {
 } from "@/components/survey/CampaignTabsGrid";
 import { DashboardTourTrigger } from "@/components/survey/DashboardTour";
 import { UpdateLogButton } from "@/components/ui/UpdateLogButton";
-import { ShieldCheck, Brain, Award } from "lucide-react";
+import Link from "next/link";
+import { ShieldCheck, Brain, Award, UserCheck } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 
@@ -58,6 +59,13 @@ export default async function HomePage({ searchParams }: HomePageProps) {
             <span>Not your average quiz — discover WhatKind of mind you&apos;re working with</span>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href="/creator"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-border bg-surface hover:bg-canvas-subtle hover:border-primary/40 text-xs font-semibold text-charcoal-800 shadow-warm-sm transition-colors"
+            >
+              <UserCheck className="h-3.5 w-3.5 text-primary" />
+              <span>Creator</span>
+            </Link>
             <UpdateLogButton compact />
             <DashboardTourTrigger />
             <ProfileHeaderButton initialProfile={clientProfile} />
